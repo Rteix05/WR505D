@@ -22,6 +22,7 @@ Au début d'une session, identifier l'étudiant (`git config user.name` ou lui d
 - Commits Conventional Commits en français (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`), découpés par étape (types et utils, logique, page, tests, docs), jamais un seul gros commit.
 - **Aucune** ligne `Co-Authored-By` Claude ni « Generated with Claude Code », ni dans les commits ni dans les PR.
 - Commit, push et PR uniquement quand l'étudiant le demande.
+- **Seul Rafael (`Rteix05`) merge**, pour éviter les conflits : il choisit l'ordre des merges et résout les conflits. Si l'étudiant n'est pas Rafael, ne jamais merger une PR (ni bouton « Merge », ni `gh pr merge`), et le lui rappeler s'il le demande : il approuve ou relit, puis prévient Rafael. Si GitHub signale un conflit sur sa PR, ne pas le résoudre seul : prévenir Rafael, qui le résout ou dit quoi faire.
 
 ## Guide GitFlow pas à pas
 
@@ -80,7 +81,7 @@ Sur GitHub, « Compare & pull request » :
 
 - **base : `develop`** (jamais `main`) ;
 - remplir le template, écrire `Closes #1` (l'issue se fermera au merge) ;
-- label `feature`, milestone « Semaine 1 », s'assigner la PR ;
+- label `feature`, milestone de la semaine en cours (« Semaine 2 »…), s'assigner la PR ;
 - demander une review à un coéquipier.
 
 Il faut la CI verte et 1 approbation : on ne peut pas merger sa propre PR sans.
@@ -101,6 +102,8 @@ Puis répondre sous chaque commentaire (« Corrigé dans <commit> » ou l'explic
 
 ### 6. « This branch has conflicts »
 
+**Seul Rafael merge et résout les conflits** : si tu n'es pas Rafael, préviens-le et attends ses consignes. Les commandes ci-dessous sont celles qu'il utilise (ou qu'il te demandera de lancer).
+
 `develop` a changé pendant qu'on travaillait :
 
 ```bash
@@ -119,7 +122,7 @@ Conflit fréquent : `docs/ai-usage/<prenom>.md`, quand deux branches ajoutent un
 
 ### 7. Après le merge
 
-Sur GitHub : « Create a merge commit » (seule option autorisée), puis « Delete branch ». En local :
+**Le merge est fait par Rafael uniquement** : quand ta PR est approuvée et la CI verte, préviens-le, ne clique pas sur « Merge ». Il fait « Create a merge commit » (seule option autorisée), puis « Delete branch ». Ensuite, en local :
 
 ```bash
 git switch develop
@@ -156,7 +159,7 @@ git commit -m "chore: version X.Y.Z et CHANGELOG"
 git push -u origin release/vX.Y.Z
 ```
 
-**2. PR `release/vX.Y.Z` → `main`**, titre `release: vX.Y.Z`, corps = la section du CHANGELOG. CI verte + 1 approbation, puis « Create a merge commit ». **Ne pas supprimer la branche** : elle sert à l'étape 4.
+**2. PR `release/vX.Y.Z` → `main`**, titre `release: vX.Y.Z`, corps = la section du CHANGELOG. CI verte + 1 approbation, puis **Rafael** fait « Create a merge commit ». **Ne pas supprimer la branche** : elle sert à l'étape 4.
 
 **3. Tag annoté et GitHub Release** sur le commit de merge de `main` :
 
@@ -169,7 +172,7 @@ gh release create vX.Y.Z --title "vX.Y.Z" --notes-file <section du CHANGELOG>
 
 Le merge dans `main` déclenche le déploiement de production Vercel : vérifier le site en ligne.
 
-**4. Retour dans `develop`** : PR `release/vX.Y.Z` → `develop` (« Create a merge commit », 1 approbation), puis supprimer la branche de release.
+**4. Retour dans `develop`** : PR `release/vX.Y.Z` → `develop` (1 approbation, merge par Rafael), puis supprimer la branche de release.
 
 ### Hotfix (bug en production)
 
@@ -186,7 +189,9 @@ git push -u origin hotfix/<description>
 - `npm version patch` et pas `npm version X.Y.Z+1` : npm lit `+1` comme une métadonnée de build (SemVer), pas comme une addition, et répond « Version not changed ».
 - `git add` explicite et pas `git commit -am` : `-a` ignore les **nouveaux** fichiers, le test qui reproduit le bug ne serait pas commité.
 
-PR `hotfix/<description>` → `main` (label `bug-prod`), merge, tag annoté de la nouvelle version (celle affichée par `npm version patch`, ex. `v0.1.1`) et GitHub Release comme à l'étape 3, puis PR `hotfix/<description>` → `develop` pour ne pas perdre la correction.
+**Hotfix imposé (semaine 2)** : l'enseignant ouvre une issue `bug-prod` à un moment non annoncé, l'équipe a **24 heures ouvrées**. Assigner l'issue à un membre et la faire relire par un autre. Créer la branche **depuis `main`, jamais depuis `develop`** : le travail en cours de `develop` ne doit pas partir en production, c'est vérifié dans le graphe Git. Le test qui reproduit le bug (non-régression) est obligatoire, et il faut vérifier le site déployé après le merge.
+
+PR `hotfix/<description>` → `main` (label `bug-prod`), merge par Rafael, tag annoté de la nouvelle version (celle affichée par `npm version patch`, ex. `v0.1.1`) et GitHub Release comme à l'étape 3, puis PR `hotfix/<description>` → `develop` pour ne pas perdre la correction.
 
 ### À ne jamais faire
 
@@ -225,12 +230,16 @@ PR `hotfix/<description>` → `main` (label `bug-prod`), merge, tag annoté de l
 Barème : « parcours complet vert en CI ». Le job « E2E Playwright » de la CI lance tous les fichiers de `e2e/` sur le build de production.
 
 - Lancer en local : `npx playwright install chromium` (une seule fois), puis `npm run test:e2e`. Le build est refait automatiquement ; rapport HTML dans `playwright-report/` (`npx playwright show-report`).
-- Un fichier par fonctionnalité : `e2e/<fonctionnalite>.spec.ts` (existants : `catalogue`, `connexion`, `filtres`, `compte`, `produit`, `accessibilite`).
+- Un fichier par fonctionnalité : `e2e/<fonctionnalite>.spec.ts` (existants : `catalogue`, `connexion`, `filtres`, `compte`, `produit`, `accessibilite`, `tunnel-clavier`…).
+- Port 3100 déjà pris par une autre application : `E2E_PORT=3200 npm run test:e2e`, sinon Playwright réutilise ce serveur et teste la mauvaise application.
 - Trouver les éléments comme un utilisateur : `getByRole`, `getByLabel`, `getByText`, jamais par classe CSS. Un test qui ne trouve pas un bouton par son rôle signale souvent un problème d'accessibilité.
 - `{ exact: true }` quand un nom en contient un autre (« Page 1 » / « Page 17 ») ; restreindre au `<main>` pour `role="alert"` (Nuxt en ajoute un pour annoncer les changements de page).
 - Couvrir : le parcours normal, le clavier (`focus()` + `keyboard.press('Enter')`), le bouton retour (`page.goBack()`), une URL invalide, et le rendu sans JavaScript (`test.use({ javaScriptEnabled: false })`).
 - Accessibilité : ajouter chaque nouvelle page au tableau `PAGES` de `e2e/accessibilite.spec.ts` (axe-core, WCAG 2.1 AA, zéro violation).
 - Compte de démonstration pour les parcours connectés : `emilys` / `emilyspass` (public, donné par le sujet).
+- **Attendre l'hydratation avant un clic ou une touche** sur une page rendue par le serveur : le HTML est affiché avant que les boutons réagissent. Voir `waitForHydration` dans `e2e/comparer.spec.ts`.
+- Pas de `test.each` dans Playwright (c'est Vitest) : une boucle `for` qui appelle `test(...)` par cas.
+- Un échec différent à chaque lancement, par dépassement de délai (« Test timeout exceeded while setting up "page" »), vient de la machine, pas du code : la configuration limite à 3 navigateurs en local.
 
 ## Justification (chaque étudiant explique son code à l'oral)
 
@@ -253,9 +262,9 @@ Barème : « parcours complet vert en CI ». Le job « E2E Playwright » de la C
 
 ## Pull Request (quand l'étudiant la demande)
 
-- Vers `develop`, template rempli, `Closes #<n°>`, labels, milestone « Semaine 1 », assignée à l'étudiant.
+- Vers `develop`, template rempli, `Closes #<n°>`, labels, milestone de la semaine en cours, assignée à l'étudiant.
 - Ne cocher une case de la checklist que si c'est vraiment fait (ex. « Testé au clavier »).
-- `develop` et `main` sont protégées : 1 approbation d'un coéquipier + CI verte, même pour les admins. Merge avec « Create a merge commit », branche supprimée après.
+- `develop` et `main` sont protégées : 1 approbation d'un coéquipier + CI verte, même pour les admins. **Merge par Rafael uniquement** (« Create a merge commit », branche supprimée après) : approuver ou relire, puis le prévenir.
 
 ## Sécurité
 
@@ -265,55 +274,55 @@ Ne jamais coller de token, mot de passe ou fichier `.env` dans une conversation.
 
 Dans `develop` (issues #1, #2, #7, #10 et #12 mergées), sauf mention contraire.
 
-| Élément                                                                                                             | Fichier                                                                                                 | Sert à                                                                                                           | Pour              |
-| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `computeCart(lines, promoCode?)`                                                                                    | `utils/promotions.ts`                                                                                   | Récapitulatif panier : brut, remises, livraison, total, `messages`                                               | #8, #9            |
-| `CartLine`, `CartSummary`, `AppliedDiscount`                                                                        | `types/promotions.ts`                                                                                   | Types imposés par le sujet, montants en centimes                                                                 | #8, #9            |
-| `toCents`, `formatCents`                                                                                            | `utils/price.ts`                                                                                        | Prix DummyJSON → centimes, affichage « 19,99 € »                                                                 | #2, #6, #9        |
-| `useAuth()`                                                                                                         | `composables/useAuth.ts`                                                                                | `user`, `isLoggedIn`, `login()`, `loadUser()`                                                                    | #11               |
-| `useAuthStore()`                                                                                                    | `stores/auth.ts`                                                                                        | **Point d'entrée auth** : `user`, `token`, `isAuthenticated`, `login()`, `logout()`, nom mémorisé (persisté)     | #11               |
-| `useUserStore()`                                                                                                    | `stores/user.ts`                                                                                        | Utilisateur connecté, `setUser(null)` pour vider                                                                 | #11               |
-| `useAuthCookies()`                                                                                                  | `composables/useAuthCookies.ts`                                                                         | Cookies des jetons, `clear()` pour la déconnexion                                                                | #11               |
-| `safeRedirect()`                                                                                                    | `utils/auth.ts`                                                                                         | Valide `?redirect=` ; `/connexion` le gère déjà                                                                  | #11               |
-| `$authFetch`                                                                                                        | `plugins/01.api.ts`                                                                                     | **Seulement** les routes qui exigent d'être connecté (sans jeton : `SessionExpiredError`) ; refresh auto sur 401 | #8 (paniers), #11 |
-| `Product`, `ProductsResponse`, `Category`, `User`, `AuthTokens`…                                                    | `types/dummyjson.ts`                                                                                    | Toutes les réponses DummyJSON                                                                                    | #2, #6, #8        |
-| `useApi()` : `getProducts`, `searchProducts`, `getProductsByCategory`, `getProduct`, `getCategories`                | `composables/useApi.ts`                                                                                 | Routes **publiques** (catalogue, fiche, catégories), `signal` pour annuler                                       | #2, #3, #5, #6    |
-| `paginationItems`, `discountBadge`, `formatRating`                                                                  | `utils/pagination.ts`, `utils/product.ts`                                                               | Pages visibles, badge de remise et note                                                                          | #3, #5, #6        |
-| `<ProductCard>`, `<ProductCardSkeleton>`, `<CatalogPagination>`                                                     | `components/`                                                                                           | Carte produit, squelette, pagination par liens (garde les autres query params)                                   | #3, #4, #5        |
-| `debounce` (`cancel`, `flush`, `pending`), `needsLocalFiltering`, `filterLocally`, `localPage`                      | `utils/debounce.ts`, `utils/catalogSearch.ts` (branche `feature/3-recherche-debounce`)                  | Debounce testé ; filtrage et pagination locaux quand l'API ne sait pas combiner (recherche + catégorie)          | #5                |
-| `<CatalogSearch>`                                                                                                   | `components/` (branche `feature/3-recherche-debounce`)                                                  | Champ de recherche debounce 300 ms, formulaire GET sans JavaScript                                               | —                 |
-| `parsePriceInput`, `inPriceRange`, `hasPriceFilter`, `priceRangeLabel` ; `getAllProductSummaries`, `ProductSummary` | `utils/priceFilter.ts`, `utils/dummyjsonApi.ts`, `types/dummyjson.ts` (branche `feature/5-filtre-prix`) | Filtre prix en centimes ; tous les produits d'un périmètre en un appel (`limit=0` + `select`)                    | —                 |
-| `parseCatalogQuery`, `toCatalogQuery`, `updateFilters`, `paginationParams`, `sortParams`                            | `utils/catalogQuery.ts`                                                                                 | Filtres du catalogue ↔ query params, validation, pagination                                                      | #2, #3, #5        |
+| Élément                                                                                                                        | Fichier                                                                                                 | Sert à                                                                                                           | Pour              |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `computeCart(lines, promoCode?)`                                                                                               | `utils/promotions.ts`                                                                                   | Récapitulatif panier : brut, remises, livraison, total, `messages`                                               | #8, #9            |
+| `CartLine`, `CartSummary`, `AppliedDiscount`                                                                                   | `types/promotions.ts`                                                                                   | Types imposés par le sujet, montants en centimes                                                                 | #8, #9            |
+| `toCents`, `formatCents`                                                                                                       | `utils/price.ts`                                                                                        | Prix DummyJSON → centimes, affichage « 19,99 € »                                                                 | #2, #6, #9        |
+| `useAuth()`                                                                                                                    | `composables/useAuth.ts`                                                                                | `user`, `isLoggedIn`, `login()`, `loadUser()`                                                                    | #11               |
+| `useAuthStore()`                                                                                                               | `stores/auth.ts`                                                                                        | **Point d'entrée auth** : `user`, `token`, `isAuthenticated`, `login()`, `logout()`, nom mémorisé (persisté)     | #11               |
+| `useUserStore()`                                                                                                               | `stores/user.ts`                                                                                        | Utilisateur connecté, `setUser(null)` pour vider                                                                 | #11               |
+| `useAuthCookies()`                                                                                                             | `composables/useAuthCookies.ts`                                                                         | Cookies des jetons, `clear()` pour la déconnexion                                                                | #11               |
+| `safeRedirect()`                                                                                                               | `utils/auth.ts`                                                                                         | Valide `?redirect=` ; `/connexion` le gère déjà                                                                  | #11               |
+| `$authFetch`                                                                                                                   | `plugins/01.api.ts`                                                                                     | **Seulement** les routes qui exigent d'être connecté (sans jeton : `SessionExpiredError`) ; refresh auto sur 401 | #8 (paniers), #11 |
+| `Product`, `ProductsResponse`, `Category`, `User`, `AuthTokens`…                                                               | `types/dummyjson.ts`                                                                                    | Toutes les réponses DummyJSON                                                                                    | #2, #6, #8        |
+| `useApi()` : `getProducts`, `searchProducts`, `getProductsByCategory`, `getProduct`, `getCategories`, `getProductsByIds` (#45) | `composables/useApi.ts`                                                                                 | Routes **publiques** (catalogue, fiche, catégories), `signal` pour annuler                                       | #2, #3, #5, #6    |
+| `paginationItems`, `discountBadge`, `formatRating`                                                                             | `utils/pagination.ts`, `utils/product.ts`                                                               | Pages visibles, badge de remise et note                                                                          | #3, #5, #6        |
+| `<ProductCard>`, `<ProductCardSkeleton>`, `<CatalogPagination>`                                                                | `components/`                                                                                           | Carte produit, squelette, pagination par liens (garde les autres query params)                                   | #3, #4, #5        |
+| `debounce` (`cancel`, `flush`, `pending`), `needsLocalFiltering`, `filterLocally`, `localPage`                                 | `utils/debounce.ts`, `utils/catalogSearch.ts` (branche `feature/3-recherche-debounce`)                  | Debounce testé ; filtrage et pagination locaux quand l'API ne sait pas combiner (recherche + catégorie)          | #5                |
+| `<CatalogSearch>`                                                                                                              | `components/` (branche `feature/3-recherche-debounce`)                                                  | Champ de recherche debounce 300 ms, formulaire GET sans JavaScript                                               | —                 |
+| `parsePriceInput`, `inPriceRange`, `hasPriceFilter`, `priceRangeLabel` ; `getAllProductSummaries`, `ProductSummary`            | `utils/priceFilter.ts`, `utils/dummyjsonApi.ts`, `types/dummyjson.ts` (branche `feature/5-filtre-prix`) | Filtre prix en centimes ; tous les produits d'un périmètre en un appel (`limit=0` + `select`)                    | —                 |
+| `parseCatalogQuery`, `toCatalogQuery`, `updateFilters`, `paginationParams`, `sortParams`                                       | `utils/catalogQuery.ts`                                                                                 | Filtres du catalogue ↔ query params, validation, pagination                                                      | #2, #3, #5        |
 
 Déconnexion (#11) : `useAuthStore().logout()` (cookies et utilisateur vidés, retour à l'accueil). Choix expliqués dans `docs/promotions.md`, `docs/authentification.md`, `docs/refresh-token.md`, `docs/catalogue-url.md` et `docs/store-auth.md`.
 
-## Qui attend qui
+## Qui attend qui (semaine 2)
 
-| Issue                     | Responsable | Attend                           | Débloque            |
-| ------------------------- | ----------- | -------------------------------- | ------------------- |
-| #1 Types + client API     | Radouan     | mergée                           | #2, #4, #6          |
-| #2 Catalogue `/produits`  | Radouan     | mergée                           | #3, #4, #5          |
-| #3 Recherche debounce     | Radouan     | PR ouverte                       | #5 (filtrage local) |
-| #5 Filtre prix            | Radouan     | PR ouverte (après #3)            | —                   |
-| #7 Promotions             | Rafael      | mergée                           | #8, #9              |
-| #10 Connexion             | Rafael      | mergée                           | #11, #12            |
-| #12 Refresh token         | Rafael      | mergée                           | client API de #1    |
-| #4 Filtres, tri, URL      | Rafael      | mergée                           | —                   |
-| #6 Fiche produit          | Marwan      | rien ; bouton « Ajouter » via #8 | —                   |
-| #8 Store panier           | Marwan      | #7                               | #6 (bouton), #9     |
-| #9 Page panier            | Marwan      | #7, #8                           | —                   |
-| #11 Middleware, `/compte` | Marwan      | rien (#10 et #12 mergées)        | —                   |
+Semaine 1 : toutes les issues mergées, release v0.1.0 publiée (tag, GitHub Release, production à jour).
+
+| Issue                                                | Responsable | Attend                         | Débloque   |
+| ---------------------------------------------------- | ----------- | ------------------------------ | ---------- |
+| #44 Logique pure du comparateur                      | Rafael      | rien                           | #46, #47   |
+| #45 Client API : plusieurs produits par identifiants | Radouan     | rien                           | #47, #50   |
+| #49 Logique pure des vus récemment                   | Marwan      | rien                           | #50        |
+| #46 Sélection du comparateur (cookie, bouton, barre) | Marwan      | #44                            | #47        |
+| #47 Page `/comparer` (URL source de vérité)          | Rafael      | #44, #45 ; #46 pour le cookie  | #48 (page) |
+| #48 Tableau comparatif                               | Radouan     | rien (composant à props) ; #47 | —          |
+| #50 Vus récemment (cookie, accueil, fiche)           | Marwan      | #45, #49                       | —          |
+| #51 Release v0.2.0                                   | Radouan     | toutes les autres + hotfix     | —          |
+| #52 Organisation de la semaine 2                     | Rafael      | rien                           | —          |
+| Hotfix v0.1.1 (issue `bug-prod` de l'enseignant)     | à assigner  | —                              | #51        |
 
 ## Ordre de travail et coordination
 
-1. Radouan : #3 puis #5 (#1 et #2 mergées), en lisant les filtres avec `parseCatalogQuery` de #4.
-2. Marwan : #8 puis #9, #11 et #6 : tout est débloqué.
-3. Rafael : toutes ses issues mergées ; séance 7 (#32), relire les PR de l'équipe, préparer la release.
-4. Fin de semaine : `release/v0.1.0`, merge dans `main` et `develop`, tag `v0.1.0` et GitHub Release.
+1. En premier, en parallèle : #44 (Rafael), #45 (Radouan), #49 (Marwan) : les trois briques dont tout dépend.
+2. Puis : #46 (Marwan) dès #44 ; #47 (Rafael) dès #44 et #45 ; #48 (Radouan) en composant à props dès le début, branché dans #47 ensuite ; #50 (Marwan) dès #45 et #49.
+3. Hotfix : dès que l'issue `bug-prod` apparaît, il passe avant tout le reste (24 h).
+4. Fin de semaine : #51, release v0.2.0 (Radouan), selon la procédure de release.
 
 À caler ensemble :
 
-- Noms des query params du catalogue (proposition : `page`, `q`, `category`, `sortBy`, `order`, `minPrice`, `maxPrice`), communs à #3, #4 et #5.
-- Deux clients, un par usage : `useApi()` pour les routes publiques, `$authFetch` pour ce qui exige d'être connecté. Les deux lisent `runtimeConfig.public.apiBase`.
-- Cookie panier (#8) : seulement `productId`, `quantity` et le nécessaire pour `CartLine`, sous 4 Ko.
-- Prix toujours convertis avec `toCents` avant `computeCart`.
+- Nom des cookies imposés par le sujet : `compare` et `recently_viewed`, **identifiants uniquement**.
+- **Une seule ref par cookie** : comme `useAuthCookies` (voir `docs/refresh-token.md`), lire et écrire chaque cookie via une seule instance (un store Pinia ou un composable mis en cache), sinon deux `useCookie('compare')` se désynchronisent.
+- Valider tout cookie à la lecture (il vient du navigateur) : jamais d'erreur, valeur par défaut, réinitialisation (modèle : `parseCart` dans `utils/cart.ts`).
+- Chargement de plusieurs produits : une seule méthode, `getProductsByIds` (#45), pour le comparateur, les vus récemment et le panier.

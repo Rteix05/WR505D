@@ -120,9 +120,29 @@ Page, recherche, catégorie, tri et prix sont dans les query params, lus et écr
 
 `/produits/[id]` : galerie, marque, note, prix, stock (« Plus que X en stock » sous 5, bouton désactivé en rupture), garantie et livraison, ajout au panier. Vraie 404 (statut HTTP compris) pour un identifiant inexistant ou invalide, page d'erreur en français (`error.vue`). Choix détaillés dans [docs/fiche-produit.md](docs/fiche-produit.md).
 
+### Comparateur
+
+`/comparer?ids=1,2,3` : jusqu'à 3 produits, URL source de vérité, lien partageable. Tableau accessible (`<table>`, en-têtes de lignes et de colonnes) : meilleure valeur signalée par un texte (« Meilleur prix »), option « Afficher uniquement les différences », défilement horizontal avec première colonne figée sur mobile. Détails dans [docs/comparateur.md](docs/comparateur.md).
+
+### Produits vus récemment
+
+Logique pure dans `utils/recentlyViewed.ts` : `pushRecentlyViewed` (produit visité en tête, sans doublon, 10 maximum) et `parseRecentlyViewedCookie` (cookie `recently_viewed` validé, ne lève jamais d'erreur). Affichage sur l'accueil et en bas de la fiche (sans le produit courant), bouton « Effacer l'historique », cookie `recently_viewed` (identifiants uniquement, 30 jours, lu dès le rendu serveur, un cookie corrompu est réinitialisé), produits chargés avec `getProductsByIds` et `select`. Choix, stratégie de chargement chiffrée et cas limites dans [docs/vus-recemment.md](docs/vus-recemment.md).
+
+### Comparateur : sélection
+
+Bouton « Comparer » (bascule `aria-pressed`) sur chaque carte et sur la fiche produit, 3 produits maximum, barre « Comparer (2/3) » visible pendant la navigation, sélection dans le cookie `compare` (identifiants uniquement, lu dès le rendu serveur, validé à la lecture). Choix détaillés dans [docs/comparateur-selection.md](docs/comparateur-selection.md).
+
+### Design
+
+Socle visuel dans `assets/css/main.css` : couleurs, typographie, espacements et arrondis en variables CSS, les composants n'écrivent plus de couleur. En-tête collant et pied de page, accueil (recherche, avantages tirés des vraies règles de la boutique, catégories, produits les mieux notés), cartes, fiche, panier, connexion. Contrastes vérifiés (AA), mobile 375 px sans débordement, mouvement réduit respecté. Choix, contrastes calculés et écarts justifiés dans [docs/design.md](docs/design.md).
+
 ### Panier
 
 Store Pinia `cart` persisté dans un cookie (présent dès le rendu serveur, moins de 4 Ko), limite de stock expliquée à l'utilisateur, récapitulatif calculé par `computeCart`. Choix techniques (format du cookie, validation, stock) dans [docs/panier.md](docs/panier.md).
+
+### Commande et paiement simulé
+
+`/panier` → « Valider ma commande » → `/commande` (connexion demandée : DummyJSON exige un `userId`) : coordonnées pré-remplies avec le profil, validation annoncée champ par champ, paiement simulé **sans aucun champ de carte bancaire**, commande enregistrée par `POST /carts/add`, puis `/commande/confirmation?numero=…` et panier vidé. Le montant payé est celui de notre moteur de promotions, pas celui de DummyJSON. Choix et cas limites dans [docs/commande.md](docs/commande.md).
 
 ### Filtre prix min / max
 
@@ -135,6 +155,10 @@ DummyJSON n'a aucun paramètre de prix, et filtrer la page de 12 produits reçue
 - Prix comparés en centimes, bornes incluses, sur le prix affiché.
 
 Alternatives écartées (enchaîner les pages de l'API, route serveur avec cache) et mesures dans [docs/filtre-prix.md](docs/filtre-prix.md).
+
+### Accessibilité
+
+Tunnel d'achat complet testé **au clavier seul** (`e2e/tunnel-clavier.spec.ts`) : accueil, tri, fiche, ajout au panier, quantité, code promo ; le test échoue si un élément n'est pas atteignable par tabulation. Lighthouse accessibilité à 100 sur l'accueil, le catalogue, la fiche, le panier, la connexion, le compte et le comparateur ; axe-core (WCAG 2.1 AA) sur chaque page en CI. Détails dans [docs/accessibilite.md](docs/accessibilite.md).
 
 ## Conventions Git (GitFlow)
 
@@ -175,6 +199,16 @@ git push -u origin feature/14-filtres-url
 | Marwan  | Fiche produit, panier et pages privées | #6 fiche produit, #8 store panier et cookie, #9 page panier et code promo, #11 middleware auth, compte et déconnexion                                     |
 
 Ordre conseillé : #1 (types) en premier car tout le reste en dépend, puis #7 (promotions) avant #8 et #9 (le panier appelle `computeCart`), et #10 avant #11 et #12.
+
+### Semaine 2 : comparateur, produits vus récemment, hotfix (milestone « Semaine 2 »)
+
+| Membre  | Issues (semaine 2)                                                                                                    |
+| ------- | --------------------------------------------------------------------------------------------------------------------- |
+| Rafael  | #44 logique pure du comparateur, #47 page `/comparer` (URL source de vérité), #52 organisation de la semaine          |
+| Radouan | #45 client API (plusieurs produits par identifiants), #48 tableau comparatif accessible et mobile, #51 release v0.2.0 |
+| Marwan  | #46 sélection du comparateur (cookie, bouton, barre), #49 logique pure des vus récemment, #50 produits vus récemment  |
+
+Ordre conseillé : #44, #45 et #49 d'abord (les briques dont tout dépend), puis #46, #47, #48 et #50. Le hotfix imposé (issue `bug-prod` ouverte par l'enseignant) est assigné à un membre et relu par un autre dès son apparition, et passe avant tout le reste (24 h ouvrées).
 
 ## Usage de l'IA
 

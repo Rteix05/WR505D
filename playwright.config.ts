@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const PORT = 3100
+// `E2E_PORT` si 3100 est déjà pris : `reuseExistingServer` testerait sinon l'autre application.
+const PORT = Number(process.env.E2E_PORT ?? 3100)
 const isCI = Boolean(process.env.CI)
 
 // Les parcours tournent sur le build de production (comme le site déployé), pas sur le serveur
@@ -8,6 +9,10 @@ const isCI = Boolean(process.env.CI)
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
+  // En local, Playwright lance par défaut un navigateur par paire de cœurs (6 sur 12) : avec le build
+  // et les autres applications, certains navigateurs mettaient plus de 30 s à s'ouvrir. 3 suffisent.
+  // En CI, la valeur par défaut (1 sur une machine à 2 cœurs) est gardée.
+  workers: isCI ? undefined : 3,
   forbidOnly: isCI,
   // Les parcours appellent la vraie API DummyJSON : une relance absorbe un aléa réseau en CI.
   retries: isCI ? 2 : 0,
