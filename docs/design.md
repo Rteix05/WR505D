@@ -10,7 +10,7 @@ Le site était fonctionnel et accessible, mais sans identité : fond blanc, lien
 
 Couleurs, typographie, espacements, arrondis et ombres sont des **variables CSS** déclarées une fois. Les composants n'écrivent plus de couleur : `var(--color-primary)`, `var(--space-4)`, `var(--radius-lg)`… Changer la marque, c'est modifier ce fichier.
 
-Remplacement fait en une passe (une règle par couleur d'origine), vérifié ensuite par `grep` : plus aucune couleur en dur dans `components/`, `layouts/`, `error.vue` et les pages, **sauf `pages/comparer.vue`** (voir section 7).
+Remplacement fait en une passe (une règle par couleur d'origine), vérifié ensuite par `grep` : plus aucune couleur en dur dans `components/`, `layouts/`, `error.vue` et les pages, (page `/comparer` comprise depuis #72, voir la section 8).
 
 | Variable                | Valeur    | Remplace                                |
 | ----------------------- | --------- | --------------------------------------- |
@@ -75,6 +75,26 @@ L'étoile des notes est orange, mais elle est décorative (`aria-hidden`) : la n
 
 ## 7. Ce qui n'est pas fait
 
-- **Page `/comparer` et tableau comparatif** : la PR #64 (Radouan) réécrit cette page et ajoute le tableau. Les restyler maintenant aurait créé un conflit. À faire après son merge : la page garde pour l'instant ses anciennes couleurs.
+- ~~Page `/comparer` et tableau comparatif~~ : faits dans #72 (section 8).
 - **Mode sombre** : non demandé par l'issue.
 - Pas de photo d'ambiance ni d'illustrations : le site n'a pas d'images à lui, les produits viennent de l'API.
+
+## 8. Suite : page `/comparer` et tableau comparatif (#72)
+
+La page et `<CompareTable>` (#47, #48) étaient en cours de réécriture pendant le design du site : les restyler alors aurait créé un conflit. Une fois la #64 mergée, ils passent sur le socle.
+
+- **Conversion** : les 16 couleurs restantes (10 dans le tableau, 6 dans la page) deviennent des variables. Une seule variable ajoutée au socle, `--color-success-bg` (`#dcfce7`, fond du badge « Meilleur prix » ; `#14532d` dessus donne 8,3:1).
+- **Tableau** : carte arrondie avec ombre, première colonne figée sur le fond atténué, meilleure valeur sur le fond de page vert pâle **avec le badge écrit** (« ✓ Meilleur prix » : la couleur seule ne porte jamais l'information, WCAG 1.4.1), case « différences » en vert (`accent-color`).
+- **Page** : boutons « Copier le lien » et « Réessayer » avec le style commun `.btn` (la règle `.compare__button` disparaît), cadres « aucun produit » et erreur en cartes, champ du lien de repli à 44 px.
+- **Mobile (375 px)** : le tableau défile dans sa zone, la première colonne reste figée, la page ne déborde pas. Vérifié.
+
+### Un garde-fou pour que ça ne revienne pas
+
+`tests/unit/designTokens.spec.ts` lit tous les `.vue` (composants, pages, layouts, erreur) et vérifie deux choses :
+
+1. **aucune couleur écrite en dur** ;
+2. **toute variable `var(--…)` utilisée est définie** dans `assets/css/main.css` : une faute de frappe (`var(--color-primry)`) ferait disparaître un style sans aucune erreur.
+
+Il compte aussi les fichiers lus, pour ne pas passer « au vert » en ne regardant rien. Vérifié : en introduisant une couleur `#ff0000` et une variable `--color-primry`, les deux contrôles échouent, et ils repassent une fois le fichier restauré.
+
+Il y avait déjà un cas réel : la #70 avait ajouté 11 couleurs en dur avant la fin de la review ; ce test l'aurait signalé tout de suite.
