@@ -128,6 +128,10 @@ Page, recherche, catégorie, tri et prix sont dans les query params, lus et écr
 
 Logique pure dans `utils/recentlyViewed.ts` : `pushRecentlyViewed` (produit visité en tête, sans doublon, 10 maximum) et `parseRecentlyViewedCookie` (cookie `recently_viewed` validé, ne lève jamais d'erreur). Affichage sur l'accueil et en bas de la fiche (sans le produit courant), bouton « Effacer l'historique », cookie `recently_viewed` (identifiants uniquement, 30 jours, lu dès le rendu serveur, un cookie corrompu est réinitialisé), produits chargés avec `getProductsByIds` et `select`. Choix, stratégie de chargement chiffrée et cas limites dans [docs/vus-recemment.md](docs/vus-recemment.md).
 
+### Avis clients
+
+Logique pure dans `utils/reviews.ts` : `computeRatingDistribution` (pourcentages qui totalisent toujours 100 %, méthode du plus grand reste), `sortReviews` (plus récents d'abord par défaut, à note égale le plus récent d'abord, tableau d'origine non modifié), `filterReviews` (plusieurs notes, liste vide = tous), moyenne à une décimale sans division par zéro, tri et filtre dans l'URL (`?avis_tri=note_desc&avis_notes=4,5`, valeurs invalides ignorées). Jeu de 60 avis dans `tests/fixtures/reviews.json`. Histogramme `<ProductReviewHistogram>` en SVG fait main (sans librairie) : une barre par note, vrais boutons `aria-pressed` qui filtrent la liste, nombre et pourcentage écrits en texte. Choix, exemple chiffré et cas limites dans [docs/avis.md](docs/avis.md).
+
 ### Comparateur : sélection
 
 Bouton « Comparer » (bascule `aria-pressed`) sur chaque carte et sur la fiche produit, 3 produits maximum, barre « Comparer (2/3) » visible pendant la navigation, sélection dans le cookie `compare` (identifiants uniquement, lu dès le rendu serveur, validé à la lecture). Choix détaillés dans [docs/comparateur-selection.md](docs/comparateur-selection.md).
