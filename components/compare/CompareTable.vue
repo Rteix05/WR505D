@@ -107,12 +107,13 @@ const caption = computed((): string =>
 .compare-table__options {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 .compare-table__options input {
   width: 1.25rem;
   height: 1.25rem;
+  accent-color: var(--color-primary);
 }
 .compare-table__status:empty {
   margin: 0;
@@ -121,11 +122,13 @@ const caption = computed((): string =>
   /* Le tableau défile dans sa zone, jamais la page entière (mobile). */
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid #d1d5db;
-  border-radius: 0.5rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 .compare-table__scroll:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 table {
@@ -134,16 +137,17 @@ table {
   border-spacing: 0;
 }
 caption {
-  padding: 0.75rem 1rem;
-  font-weight: 600;
+  padding: var(--space-3) var(--space-4);
+  font-weight: 700;
+  color: var(--color-heading);
   text-align: left;
 }
 th,
 td {
-  padding: 0.75rem 1rem;
+  padding: var(--space-3) var(--space-4);
   text-align: left;
   vertical-align: top;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--color-border);
 }
 thead th {
   min-width: 10rem;
@@ -154,14 +158,14 @@ thead th img {
   height: 6rem;
   margin-bottom: 0.5rem;
   object-fit: contain;
-  background: #f3f4f6;
-  border-radius: 0.375rem;
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-md);
 }
 thead th a {
-  color: inherit;
+  color: var(--color-heading);
 }
 thead th a:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 /* Première colonne figée : en défilant sur mobile, on sait toujours quelle ligne on lit. */
@@ -171,7 +175,7 @@ tbody th,
   left: 0;
   z-index: 1;
   min-width: 8rem;
-  background: #f9fafb;
+  background: var(--color-surface-muted);
   font-weight: 600;
 }
 .compare-table__caption {
@@ -182,22 +186,22 @@ tbody th,
 }
 .compare-table__best {
   font-weight: 700;
-  background: #f0fdf4;
+  background: var(--color-bg);
 }
 .compare-table__badge {
   display: block;
   width: fit-content;
   margin-top: 0.25rem;
-  padding: 0.125rem 0.5rem;
+  padding: 0.125rem var(--space-2);
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #14532d;
-  background: #dcfce7;
-  border-radius: 999px;
+  color: var(--color-heading);
+  background: var(--color-success-bg);
+  border-radius: var(--radius-pill);
 }
 .compare-table__note {
-  font-size: 0.875rem;
-  color: #4b5563;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 @media (max-width: 640px) {
   th,
