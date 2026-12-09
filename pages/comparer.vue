@@ -93,7 +93,7 @@ useSeoMeta({
 
     <template v-else>
       <div class="compare__actions">
-        <button type="button" class="compare__button" @click="copyLink">Copier le lien</button>
+        <button type="button" class="btn" @click="copyLink">Copier le lien</button>
       </div>
       <div v-if="showFallback" class="compare__fallback">
         <label for="compare-share-url">Lien de cette comparaison</label>
@@ -115,9 +115,7 @@ useSeoMeta({
               : 'Un produit n’a pas pu être chargé.'
           }}
         </p>
-        <button type="button" class="compare__button" :disabled="loading" @click="refresh()">
-          Réessayer
-        </button>
+        <button type="button" class="btn" :disabled="loading" @click="refresh()">Réessayer</button>
       </div>
 
       <!-- Tableau comparatif (#48) : produits dans l'ordre de l'URL. -->
@@ -132,44 +130,47 @@ useSeoMeta({
 .compare__status:empty {
   margin: 0;
 }
+.compare__status {
+  color: var(--color-text-muted);
+}
 .compare__empty,
 .compare__error {
-  padding: 1.5rem;
-  border: 1px dashed #9ca3af;
-  border-radius: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-5);
+  margin-bottom: var(--space-4);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+}
+.compare__empty p,
+.compare__error p {
+  margin: 0;
 }
 .compare__error {
-  border-color: #b91c1c;
+  border-color: var(--color-danger);
 }
 .compare__actions {
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
 }
-.compare__button {
-  padding: 0.5rem 1rem;
-  font: inherit;
-  font-weight: 600;
-  color: #fff;
-  background: #1f2937;
-  border: none;
-  border-radius: 0.375rem;
-  cursor: pointer;
-}
-.compare__button:focus-visible,
 .compare__fallback input:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 .compare__fallback {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--space-1);
   max-width: 40rem;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
 }
 .compare__fallback input {
-  padding: 0.5rem 0.75rem;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
   font: inherit;
-  border: 1px solid #6b7280;
-  border-radius: 0.375rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
 }
 </style>
