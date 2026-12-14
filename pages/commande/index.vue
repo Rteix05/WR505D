@@ -168,7 +168,11 @@ async function onSubmit(): Promise<void> {
           </ul>
           <NuxtLink to="/panier">Modifier le panier</NuxtLink>
         </section>
-        <CartSummaryPanel :summary="cart.summary" :free-shipping-remaining-cents="null" />
+        <!-- Pas d'incitation « Plus que X € » ici, mais l'explication du meuble reste (#90). -->
+        <CartSummaryPanel
+          :summary="cart.summary"
+          :shipping-note="shippingNote(cart.items, cart.summary, { freeShippingHint: false })"
+        />
       </div>
     </div>
   </section>

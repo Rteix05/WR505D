@@ -3,8 +3,8 @@ import type { CartSummary } from '~/types/promotions'
 
 defineProps<{
   summary: CartSummary
-  /** Montant manquant pour la livraison offerte, `null` si sans objet. */
-  freeShippingRemainingCents: number | null
+  /** Explication de la ligne « Livraison » (`shippingNote`), `null` si rien à dire. */
+  shippingNote: string | null
 }>()
 </script>
 
@@ -28,9 +28,7 @@ defineProps<{
       <div class="summary__row">
         <dt>
           Livraison
-          <span v-if="freeShippingRemainingCents !== null" class="summary__reason">
-            Plus que {{ formatCents(freeShippingRemainingCents) }} pour la livraison offerte.
-          </span>
+          <span v-if="shippingNote" class="summary__reason">{{ shippingNote }}</span>
         </dt>
         <dd>{{ summary.shippingCents === 0 ? 'Offerte' : formatCents(summary.shippingCents) }}</dd>
       </div>
