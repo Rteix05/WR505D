@@ -43,3 +43,30 @@ export function freeShippingRemainingCents(items: CartItem[], summary: CartSumma
   const afterDiscountsCents = summary.totalCents - summary.shippingCents
   return FREE_SHIPPING_MIN_CENTS - afterDiscountsCents
 }
+
+/** Explication affichée quand un meuble rend la livraison payante (#90). */
+export const FURNITURE_SHIPPING_NOTE =
+  'Livraison payante : votre panier contient un meuble (mobilier exclu de la livraison offerte).'
+
+/**
+ * Phrase sous la ligne « Livraison » du récapitulatif, ou `null` s'il n'y a rien à expliquer.
+ *
+ * - Un meuble dans le panier : la livraison n'est jamais offerte, on dit pourquoi (#90 : avant,
+ *   « 4,90 € » s'affichait sans explication, même pour un panier de 1 899,99 €).
+ * - Sinon, « Plus que X € pour la livraison offerte » tant que le seuil n'est pas atteint.
+ *   `freeShippingHint: false` le retire (page de commande : on n'incite plus à ajouter
+ *   des articles), mais l'explication du meuble reste, elle justifie un montant payé.
+ */
+export function shippingNote(
+  items: CartItem[],
+  summary: CartSummary,
+  { freeShippingHint = true }: { freeShippingHint?: boolean } = {},
+): string | null {
+  if (items.length === 0 || summary.shippingCents === 0) return null
+  if (items.some((item) => item.category === NO_FREE_SHIPPING_CATEGORY)) {
+    return FURNITURE_SHIPPING_NOTE
+  }
+  if (!freeShippingHint) return null
+  const remaining = freeShippingRemainingCents(items, summary)
+  return remaining === null ? null : `Plus que ${formatCents(remaining)} pour la livraison offerte.`
+}
