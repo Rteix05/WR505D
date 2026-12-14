@@ -14,9 +14,7 @@ const titleRef = ref<HTMLHeadingElement | null>(null)
 const promoAccepted = computed((): boolean =>
   cart.summary.discounts.some((discount) => discount.id === 'TROYES10'),
 )
-const shippingRemaining = computed((): number | null =>
-  freeShippingRemainingCents(cart.items, cart.summary),
-)
+const shippingExplanation = computed((): string | null => shippingNote(cart.items, cart.summary))
 
 function titleOf(productId: number): string {
   return productFor(productId)?.title ?? `Produit n° ${productId}`
@@ -73,10 +71,7 @@ function onRemove(productId: number): void {
           @apply="cart.setPromoCode"
           @clear="cart.setPromoCode('')"
         />
-        <CartSummaryPanel
-          :summary="cart.summary"
-          :free-shipping-remaining-cents="shippingRemaining"
-        />
+        <CartSummaryPanel :summary="cart.summary" :shipping-note="shippingExplanation" />
         <!-- Un lien et pas un bouton : il mène à une page, et fonctionne sans JavaScript (#65). -->
         <NuxtLink to="/commande" class="btn cart__checkout">Valider ma commande</NuxtLink>
       </div>
