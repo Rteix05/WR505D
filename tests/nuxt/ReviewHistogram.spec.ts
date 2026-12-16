@@ -111,4 +111,45 @@ describe('<ReviewHistogram>', () => {
       '0',
     ])
   })
+
+  describe('dans un formulaire GET (submitName, fonctionne sans JavaScript)', () => {
+    async function mountForm(selected: RatingValue[]) {
+      return mountSuspended(ReviewHistogram, {
+        props: { distribution, selected, submitName: 'avis_notes' },
+      })
+    }
+
+    it('boutons d’envoi qui portent la sélection basculée', async () => {
+      const wrapper = await mountForm([4])
+      const buttons = wrapper.findAll('button')
+      expect(buttons.map((button) => button.attributes('type'))).toEqual(Array(5).fill('submit'))
+      expect(buttons.map((button) => button.attributes('name'))).toEqual(
+        Array(5).fill('avis_notes'),
+      )
+      // 5 ajoute 5 à [4], 4 retire 4 (sélection vide), les autres s'ajoutent dans l'ordre 5 → 1.
+      expect(buttons.map((button) => button.attributes('value'))).toEqual([
+        '5,4',
+        '',
+        '4,3',
+        '4,2',
+        '4,1',
+      ])
+    })
+
+    it('avec JavaScript : le clic émet toggle et empêche l’envoi du formulaire', async () => {
+      const wrapper = await mountForm([])
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+      wrapper.findAll('button')[0]!.element.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(true)
+      expect(wrapper.emitted('toggle')).toEqual([[5]])
+    })
+
+    it('sans submitName : bouton simple, le clic n’est pas annulé', async () => {
+      const wrapper = await mount()
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+      wrapper.findAll('button')[0]!.element.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(false)
+      expect(wrapper.findAll('button')[0]!.attributes('value')).toBeUndefined()
+    })
+  })
 })
