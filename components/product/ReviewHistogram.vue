@@ -1,12 +1,18 @@
 <script setup lang="ts">
 import type { RatingDistribution, RatingValue } from '~/types/reviews'
-import { RATING_VALUES } from '~/utils/reviews'
+import { RATING_VALUES, toggleRating } from '~/utils/reviews'
 
 const props = defineProps<{
   /** Résultat de `computeRatingDistribution` : nombres et pourcentages déjà arrondis (total 100). */
   distribution: RatingDistribution
   /** Notes cochées dans le filtre de la liste. */
   selected: RatingValue[]
+  /**
+   * Nom du paramètre d'URL quand l'histogramme est dans un formulaire GET (#79) : chaque barre
+   * devient un bouton d'envoi qui porte la sélection basculée (`avis_notes=5,4`). Sans
+   * JavaScript, cliquer une barre filtre quand même la liste, par un rechargement de la page.
+   */
+  submitName?: string
 }>()
 
 const emit = defineEmits<{
@@ -20,8 +26,16 @@ const bars = computed(() =>
     rating,
     ...props.distribution[rating],
     pressed: props.selected.includes(rating),
+    // Sélection après le clic sur cette barre : valeur envoyée par le formulaire sans JavaScript.
+    nextValue: toggleRating(props.selected, rating).join(','),
   })),
 )
+
+function onClick(event: MouseEvent, rating: RatingValue): void {
+  // Avec JavaScript, la page filtre sans recharger : on empêche l'envoi du formulaire.
+  if (props.submitName) event.preventDefault()
+  emit('toggle', rating)
+}
 
 // Identifiant unique : la fiche pourrait afficher deux histogrammes (ex. comparaison).
 const titleId = useId()
@@ -41,10 +55,12 @@ function stars(rating: RatingValue): string {
     <ul class="histogram__list">
       <li v-for="bar in bars" :key="bar.rating">
         <button
-          type="button"
+          :type="submitName ? 'submit' : 'button'"
+          :name="submitName"
+          :value="submitName ? bar.nextValue : undefined"
           class="histogram__bar"
           :aria-pressed="bar.pressed"
-          @click="emit('toggle', bar.rating)"
+          @click="onClick($event, bar.rating)"
         >
           <span class="histogram__label">
             <!-- Coché : une coche en plus de la couleur (jamais la couleur seule). -->
