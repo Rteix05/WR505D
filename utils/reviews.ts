@@ -1,5 +1,7 @@
-import type { Review } from '../types/dummyjson'
+import type { Product, Review } from '../types/dummyjson'
 import type {
+  PublicProduct,
+  PublicReview,
   RatedReview,
   RatingDistribution,
   RatingValue,
@@ -192,10 +194,81 @@ export function toReviewQuery(filters: ReviewFilters): ReviewQuery {
  * Query complète de la fiche avec le nouveau tri et filtre : les autres paramètres
  * sont gardés, les anciens `avis_*` retirés (sinon un filtre décoché resterait dans l'URL).
  */
-export function withReviewQuery(
-  query: Record<string, unknown>,
+export function withReviewQuery<Q extends Record<string, unknown>>(
+  query: Q,
   filters: ReviewFilters,
-): Record<string, unknown> {
+): Omit<Q, typeof REVIEW_SORT_PARAM | typeof REVIEW_RATINGS_PARAM> & ReviewQuery {
   const { [REVIEW_SORT_PARAM]: _sort, [REVIEW_RATINGS_PARAM]: _ratings, ...others } = query
   return { ...others, ...toReviewQuery(filters) }
+}
+
+/**
+ * Les `avis_*` de l'URL sont-ils déjà écrits comme `toReviewQuery` les écrirait ? Sinon
+ * (formulaire envoyé sans JavaScript : `avis_tri=date_desc&avis_notes=`, valeur invalide,
+ * notes dans le désordre), la fiche redirige vers l'URL canonique : une vue = une URL.
+ */
+export function isCanonicalReviewQuery(query: Record<string, unknown>): boolean {
+  const canonical = toReviewQuery(parseReviewQuery(query))
+  // Même ordre que toReviewQuery : `avis_notes=5&avis_tri=…` est une autre URL pour la même vue.
+  const keys = Object.keys(query).filter(
+    (key) => key === REVIEW_SORT_PARAM || key === REVIEW_RATINGS_PARAM,
+  )
+  return (
+    query[REVIEW_SORT_PARAM] === canonical.avis_tri &&
+    query[REVIEW_RATINGS_PARAM] === canonical.avis_notes &&
+    keys.join() === Object.keys(canonical).join()
+  )
+}
+
+// --- Affichage --------------------------------------------------------------------
+
+/** Avis sans l'adresse e-mail de l'auteur : on ne garde que ce qui est affiché (RGPD). */
+export function toPublicReview(review: Review): PublicReview {
+  const { rating, comment, date, reviewerName } = review
+  return { rating, comment, date, reviewerName }
+}
+
+/**
+ * Produit dont les avis n'ont plus d'adresse e-mail. Appliqué dans le `transform` de
+ * `useAsyncData` : c'est ce résultat qui est envoyé au navigateur dans le payload, donc
+ * les adresses ne sont jamais écrites dans le HTML.
+ */
+export function withPublicReviews(product: Product): PublicProduct {
+  return { ...product, reviews: product.reviews.map(toPublicReview) }
+}
+
+// Fuseau fixe : le serveur (UTC sur Vercel) et le navigateur doivent écrire la même date,
+// sinon un avis posté à 23 h 30 changerait de jour à l'hydratation.
+const dateFormatter = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Europe/Paris',
+})
+
+/** Date ISO → « 30 avril 2025 ». Date illisible : chaîne vide, jamais d'erreur. */
+export function formatReviewDate(iso: string): string {
+  const time = Date.parse(iso)
+  return Number.isNaN(time) ? '' : dateFormatter.format(time)
+}
+
+const averageFormatter = new Intl.NumberFormat('fr-FR', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+})
+
+/** Moyenne toujours à une décimale, format français : 4 → « 4,0 », 3.7 → « 3,7 ». */
+export function formatAverage(average: number): string {
+  return averageFormatter.format(average)
+}
+
+/** « 1 étoile », « 4 ou 5 étoiles », « 1, 2 ou 3 étoiles » : message d'un filtre sans résultat. */
+export function ratingsLabel(ratings: RatingValue[]): string {
+  const ascending = [...canonicalRatings(ratings)].reverse()
+  if (ascending.length === 0) return ''
+  const unit = ascending.length === 1 && ascending[0] === 1 ? 'étoile' : 'étoiles'
+  const last = ascending.at(-1)
+  const list =
+    ascending.length === 1 ? `${last}` : `${ascending.slice(0, -1).join(', ')} ou ${last}`
+  return `${list} ${unit}`
 }

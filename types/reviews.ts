@@ -1,4 +1,4 @@
-import type { Review } from './dummyjson'
+import type { Product, Review } from './dummyjson'
 
 /** Tri des avis, valeurs imposées par le sujet (aussi celles de `?avis_tri=`). */
 export type ReviewSort = 'date_desc' | 'date_asc' | 'note_desc' | 'note_asc'
@@ -22,8 +22,21 @@ export interface ReviewFilters {
   ratings: RatingValue[]
 }
 
-/** Query params de la section : absents quand ils valent leur valeur par défaut. */
-export interface ReviewQuery {
+/**
+ * Query params de la section : absents quand ils valent leur valeur par défaut.
+ * Un `type` et pas une `interface` : il doit rester compatible avec `Record<string, unknown>`
+ * (query de la route), ce qu'une interface n'est pas (pas de signature d'index implicite).
+ */
+export type ReviewQuery = {
   avis_tri?: ReviewSort
   avis_notes?: string
 }
+
+/**
+ * Avis tel qu'il est affiché : sans l'adresse e-mail de l'auteur (RGPD). Retirée dès la
+ * réception de la réponse de l'API, elle n'arrive ni au composant ni dans le HTML (#79).
+ */
+export type PublicReview = Omit<Review, 'reviewerEmail'>
+
+/** Produit de la fiche, avis sans adresse e-mail. */
+export type PublicProduct = Omit<Product, 'reviews'> & { reviews: PublicReview[] }
