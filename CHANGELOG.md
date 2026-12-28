@@ -2,6 +2,43 @@
 
 Toutes les évolutions notables de ChampaShop. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [1.0.0] - 2026-12-28
+
+Avis produits, tunnel de commande en 5 étapes, fusion du panier à la connexion, preuves d'accessibilité (Lighthouse sur chaque étape, test NVDA) et README final.
+
+### Ajouté
+
+**F8. Avis produits**
+
+- Logique pure : `computeRatingDistribution` (pourcentages qui totalisent toujours 100 %), `sortReviews`, `filterReviews`, moyenne à une décimale, tri et filtre dans l'URL, jeu de 60 avis (#77, PR #87).
+- Histogramme SVG des notes fait main, une barre par note, vrais boutons `aria-pressed` utilisables au clavier (#78, PR #89).
+- Section « Avis clients » sur la fiche : tri et filtre multiple dans l'URL sans appel réseau, fonctionne sans JavaScript, aucune adresse e-mail d'auteur dans le HTML (#79, PR #92).
+
+**F9. Tunnel de commande et fusion du panier**
+
+- Logique pure du tunnel : validation des coordonnées avec Zod, téléphone, paiement fictif « Carte » / « Virement », étapes autorisées selon l'état (#80, PR #96).
+- Tunnel en 5 étapes (panier, connexion, coordonnées, livraison et paiement, confirmation) : indicateur `aria-current="step"`, focus sur le titre à chaque étape, récapitulatif d'erreurs avec liens vers les champs, saisie gardée entre les étapes et jamais persistée (#81, PR #97).
+- Logique pure de la fusion : plus grande des deux quantités, plafonnée au stock, produit en rupture retiré (#82, PR #88).
+- Fusion du panier du compte à la connexion (`GET /carts/user/{id}`), annoncée aux lecteurs d'écran, panier invité gardé en cas d'erreur (#83, PR #93).
+- Parcours Playwright invité → connexion → fusion → commande (#84, PR #94).
+
+**Accessibilité**
+
+- Lighthouse accessibilité (mobile) à 100 sur 10 pages, dont la fiche avec ses avis et chaque étape du tunnel, rapports dans `docs/lighthouse/`, job CI bloquant sous 95 ; test au lecteur d'écran NVDA du tunnel, compte rendu dans `docs/accessibilite.md` (#85, PR #98).
+
+**Organisation et documentation**
+
+- Répartition de la semaine 3 et dépendances dans le README et `CLAUDE.md` (#76, PR #95).
+- README final : liens, fonctionnalités, architecture, choix techniques justifiés, rôles ; journaux d'usage de l'IA complétés (#86, PR #99, PR #102).
+
+### Corrigé
+
+- Livraison payante expliquée quand le panier contient un meuble (#90, PR #91).
+- Adresses e-mail des auteurs d'avis retirées du HTML de l'accueil, du catalogue et du comparateur : les listes ne demandent plus que les champs affichés (#100, PR #101).
+- Changement de quantité dans le panier annoncé aux lecteurs d'écran, défaut trouvé au test NVDA (#85, PR #98).
+- Saisie du tunnel vidée quand le compte connecté change, suite à la review de #97 (#81, PR #97).
+- Tunnel de commande exclu des robots (`robots.txt`) (#86, PR #102).
+
 ## [0.2.0] - 2026-12-09
 
 Comparateur de produits, produits vus récemment, page de commande avec paiement simulé, nouveau design et audit d'accessibilité du tunnel d'achat.
@@ -95,5 +132,6 @@ Première version : catalogue, fiche produit, panier avec moteur de promotions e
 
 - Suites des reviews : message du plafond de remise, `safeRedirect` (toutes les formes de `/connexion`), type de `role` (#25, PR #26).
 
+[1.0.0]: https://github.com/Rteix05/WR505D/releases/tag/v1.0.0
 [0.2.0]: https://github.com/Rteix05/WR505D/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Rteix05/WR505D/releases/tag/v0.1.0
