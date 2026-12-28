@@ -43,3 +43,14 @@ export function freeShippingRemainingCents(items: CartItem[], summary: CartSumma
   const afterDiscountsCents = summary.totalCents - summary.shippingCents
   return FREE_SHIPPING_MIN_CENTS - afterDiscountsCents
 }
+
+/**
+ * Annonce d'un changement de quantité réussi, lue par la zone `role="status"` du panier.
+ * Trouvé au test NVDA (#85) : seul un refus (stock, quantité invalide) était annoncé, un
+ * « + » réussi ne disait rien. On annonce la nouvelle quantité et le nouveau total, ce que
+ * la personne voyante lit d'un coup d'œil.
+ */
+export function quantityAnnouncement(title: string, quantity: number, totalCents: number): string {
+  const unit = quantity > 1 ? 'exemplaires' : 'exemplaire'
+  return `« ${title} » : ${quantity} ${unit}. Total du panier : ${formatCents(totalCents)}.`
+}

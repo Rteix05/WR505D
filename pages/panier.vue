@@ -26,14 +26,29 @@ function titleOf(productId: number): string {
   return productFor(productId)?.title ?? `Produit n° ${productId}`
 }
 
+/**
+ * Texte de la zone `role="status"`. Vidée puis remplie au tick suivant : un lecteur d'écran
+ * n'annonce pas un texte identique au précédent (deux refus « stock maximum » de suite).
+ */
+function announce(message: string): void {
+  statusMessage.value = ''
+  void nextTick(() => {
+    statusMessage.value = message
+  })
+}
+
 function onQuantity(productId: number, quantity: number): void {
-  statusMessage.value = cart.setQuantity(productId, quantity) ?? ''
+  const refusal = cart.setQuantity(productId, quantity)
+  if (refusal) return announce(refusal)
+  const line = cart.items.find((item) => item.productId === productId)
+  if (line)
+    announce(quantityAnnouncement(titleOf(productId), line.quantity, cart.summary.totalCents))
 }
 
 function onRemove(productId: number): void {
   const title = titleOf(productId)
   cart.remove(productId)
-  statusMessage.value = `« ${title} » a été retiré du panier.`
+  announce(`« ${title} » a été retiré du panier.`)
   // Le bouton cliqué vient de disparaître : on replace le focus sur le titre
   // pour que la navigation au clavier reparte d'un endroit connu.
   titleRef.value?.focus()
