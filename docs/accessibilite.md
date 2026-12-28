@@ -100,15 +100,21 @@ En semaine 2 (§ 4), on avait écarté Lighthouse CI : même moteur qu'axe-core,
 
 ## 7. Test au lecteur d'écran (NVDA)
 
-Protocole : NVDA sous Windows avec Firefox ou Chrome, sur le build de production, compte `emilys`. Navigation au clavier seul (Tab, flèches, Entrée, Espace) et par titres (H).
+Protocole : NVDA 2026.3.3 (copie portable) sous Windows 11, sur le build de production lancé en local, compte `emilys`. Navigation au clavier seul (Tab, flèches, Entrée, Espace) et par titres (H). Test fait par Rafael le 28/12/2026.
 
-| Étape                 | À vérifier                                                                           | Résultat |
-| --------------------- | ------------------------------------------------------------------------------------ | -------- |
-| Panier                | Titre annoncé à l'arrivée, quantités et code promo annoncés (`role="status"`)        |          |
-| Connexion             | Indicateur d'étapes lu (« étape actuelle »), erreur d'identifiants annoncée          |          |
-| Coordonnées           | Focus et lecture du titre « Étape 3 sur 5 – Coordonnées », champs et `autocomplete`  |          |
-| Coordonnées, erreurs  | Récapitulatif lu en entier à la soumission, lien → champ, message lu avec le champ   |          |
-| Livraison et paiement | Groupe « Mode de paiement » annoncé, radios aux flèches, erreur si rien n'est choisi |          |
-| Confirmation          | Titre « Merci pour votre commande » lu à l'arrivée                                   |          |
+| Étape                 | À vérifier                                                                           | Résultat                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Panier                | Titre annoncé à l'arrivée, quantités et code promo annoncés (`role="status"`)        | **Défaut** : un « + » réussi n'était pas annoncé. Corrigé (voir dessous) |
+| Connexion             | Indicateur d'étapes lu (« étape actuelle »), erreur d'identifiants annoncée          | OK                                                                       |
+| Coordonnées           | Focus et lecture du titre « Étape 3 sur 5 – Coordonnées », champs et `autocomplete`  | OK                                                                       |
+| Coordonnées, erreurs  | Récapitulatif lu en entier à la soumission, lien → champ, message lu avec le champ   | OK                                                                       |
+| Livraison et paiement | Groupe « Mode de paiement » annoncé, radios aux flèches, erreur si rien n'est choisi | OK                                                                       |
+| Confirmation          | Titre « Merci pour votre commande » lu à l'arrivée                                   | OK                                                                       |
 
-Problèmes trouvés et corrigés : (à remplir après le test).
+### Problèmes trouvés et corrigés
+
+- **Changement de quantité muet (panier).** La zone `role="status"` du panier n'était remplie que pour un refus (stock maximum, quantité invalide). Un « + » ou un « − » réussi ne disait rien : la personne voyante voit la quantité et le total changer, la personne aveugle n'avait aucun retour. Correction : `quantityAnnouncement` (`utils/cartDetails.ts`, fonction pure testée) annonce « « Mascara » : 2 exemplaires. Total du panier : 36,37 € ». La zone est vidée puis remplie au tick suivant, sinon un texte identique au précédent (deux refus de suite) ne serait pas relu. Non-régression : `tests/unit/cartDetails.spec.ts` et l'étape 7 de `e2e/tunnel-clavier.spec.ts`. Ce défaut échappait à axe-core et à Lighthouse : la zone existe et est bien formée, c'est son contenu qui manquait.
+
+### Observation sans correction
+
+- **`Entrée` sur un bouton radio envoie le formulaire** au lieu de le cocher : c'est le comportement natif des navigateurs. Sans mode de paiement choisi, l'erreur « choisissez un mode de paiement » est alors annoncée, ce qui est le comportement attendu. On coche avec `Espace` ou les flèches. On garde le comportement natif : le modifier surprendrait les habitués du clavier.
