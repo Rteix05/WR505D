@@ -8,6 +8,12 @@ const cart = useCartStore()
 const cartLabel = computed(
   (): string => `Panier, ${cart.itemCount} article${cart.itemCount > 1 ? 's' : ''}`,
 )
+// Barre du comparateur masquée dans le tunnel de commande (#85) : fixée en bas de l'écran,
+// elle recouvrait les champs sur mobile (audit Lighthouse `target-size`, WCAG 2.4.11), et
+// comparer des produits n'a pas de sens pendant le paiement.
+const route = useRoute()
+const showCompareBar = computed((): boolean => !route.path.startsWith('/commande'))
+
 const shipping = `${formatCents(SHIPPING_CENTS)}, offerte dès ${formatCents(FREE_SHIPPING_MIN_CENTS)}`
 </script>
 
@@ -75,7 +81,7 @@ const shipping = `${formatCents(SHIPPING_CENTS)}, offerte dès ${formatCents(FRE
       </div>
     </main>
 
-    <CompareBar />
+    <CompareBar v-if="showCompareBar" />
 
     <footer class="layout__footer">
       <div class="container layout__footer-grid">
