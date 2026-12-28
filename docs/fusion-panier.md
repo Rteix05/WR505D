@@ -51,7 +51,9 @@ Sur l'exemple : A passe de 2 à 3 (+1), C est ajouté (+1), B ne change pas (0).
 
 On renvoie `null` quand rien n'a changé : panier du compte vide, ou panier invité qui contenait déjà tout. Ce que le plafond du stock a retiré n'est pas compté : on n'annonce pas des articles que l'utilisateur n'a pas.
 
-**Suite à la review de #88** : `removedMessage` compte les exemplaires que le stock a retirés au panier **invité** (rupture ou quantité réduite), pour qu'ils ne disparaissent pas sans explication. Exemple : invité A×5, stock 3 → « 2 articles de votre panier ont été retirés faute de stock ». Les deux messages sont annoncés ensemble.
+**Suite à la review de #88** : `removedMessage` compte les exemplaires que le stock a retirés au panier **invité** (rupture ou quantité réduite), pour qu'ils ne disparaissent pas sans explication. Exemple : invité A×5, stock 3 → « 2 articles de votre panier ont été retirés faute de stock ». Les deux messages sont annoncés ensemble, chacun terminé par un point.
+
+**En démonstration** : le vrai panier d'`emilys` sur DummyJSON contient des articles chers (dont 3 « Generic Motorcycle » à 3 999,99 €). Chaque connexion les ajoute au panier : c'est le comportement voulu de la fusion, pas un bug.
 
 ## À la connexion (#83)
 
