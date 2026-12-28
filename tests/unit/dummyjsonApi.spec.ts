@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createDummyJsonApi, listQuery } from '../../utils/dummyjsonApi'
+import { COMPARE_TABLE_FIELDS } from '../../utils/compareTable'
+import { PRODUCT_SUMMARY_FIELDS, createDummyJsonApi, listQuery } from '../../utils/dummyjsonApi'
 import type { ApiRequest } from '../../utils/dummyjsonApi'
 
 /** Faux transport : enregistre chaque appel et renvoie `response`. */
@@ -24,14 +25,34 @@ describe('listQuery', () => {
   })
 })
 
+const SUMMARY = PRODUCT_SUMMARY_FIELDS.join(',')
+
 describe('createDummyJsonApi', () => {
+  // Suite à la review de #92 (issue #100) : un produit complet contient ses avis, donc
+  // l'adresse e-mail de leurs auteurs, qui partirait dans le HTML des pages de liste.
+  it('les listes demandent seulement les champs d’une carte, jamais les avis', async () => {
+    const { request, api } = fakeRequest()
+
+    await api.getProducts()
+    await api.searchProducts('phone')
+    await api.getProductsByCategory('beauty')
+    for (const [, options] of request.mock.calls) {
+      expect(options).toMatchObject({ query: { select: SUMMARY } })
+    }
+    expect(PRODUCT_SUMMARY_FIELDS).not.toContain('reviews')
+  })
+
+  it('le comparateur ne demande que les champs de son tableau, jamais les avis', () => {
+    expect(COMPARE_TABLE_FIELDS).not.toContain('reviews')
+  })
+
   it('getProducts : GET /products avec pagination et tri', async () => {
     const page = { products: [], total: 194, skip: 12, limit: 12 }
     const { request, api } = fakeRequest(page)
 
     await expect(api.getProducts({ limit: 12, skip: 12, sortBy: 'price' })).resolves.toBe(page)
     expect(request).toHaveBeenCalledWith('/products', {
-      query: { limit: 12, skip: 12, sortBy: 'price', order: 'asc' },
+      query: { limit: 12, skip: 12, sortBy: 'price', order: 'asc', select: SUMMARY },
       signal: undefined,
     })
   })
@@ -42,7 +63,7 @@ describe('createDummyJsonApi', () => {
 
     await api.searchProducts('phone', { limit: 12, signal: controller.signal })
     expect(request).toHaveBeenCalledWith('/products/search', {
-      query: { q: 'phone', limit: 12 },
+      query: { q: 'phone', limit: 12, select: SUMMARY },
       signal: controller.signal,
     })
   })
