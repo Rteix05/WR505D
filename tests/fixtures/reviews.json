@@ -1,0 +1,422 @@
+[
+  {
+    "rating": 5,
+    "comment": "Highly impressed!",
+    "date": "2025-04-30T09:41:02.053Z",
+    "reviewerName": "Eleanor Collins",
+    "reviewerEmail": "eleanor.collins@x.dummyjson.com"
+  },
+  {
+    "rating": 1,
+    "comment": "Poor quality!",
+    "date": "2025-04-30T09:41:02.053Z",
+    "reviewerName": "Lucas Bernard",
+    "reviewerEmail": "lucas.bernard@x.dummyjson.com"
+  },
+  {
+    "rating": 4,
+    "comment": "Bon produit, livraison rapide.",
+    "date": "2025-04-30T09:41:02.053Z",
+    "reviewerName": "Chloé Moreau",
+    "reviewerEmail": "chloe.moreau@x.dummyjson.com"
+  },
+  {
+    "rating": 3,
+    "comment": "Average quality.",
+    "date": "2025-04-30T09:41:02.053Z",
+    "reviewerName": "Mateo Garcia",
+    "reviewerEmail": "mateo.garcia@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "Very happy with my purchase!",
+    "date": "2025-04-30T09:41:02.053Z",
+    "reviewerName": "Aïcha Martin",
+    "reviewerEmail": "aicha.martin@x.dummyjson.com"
+  },
+  {
+    "rating": 3,
+    "comment": "J’ai utilisé ce produit tous les jours pendant trois semaines avant d’écrire cet avis, pour être sûr de ne pas juger trop vite. L’emballage était soigné, la notice claire et la mise en route a pris moins de cinq minutes. Au quotidien, il tient ses promesses sur l’essentiel, même si quelques détails de finition pourraient être améliorés : un bord un peu tranchant, une couleur légèrement différente de la photo. Le service client a répondu en moins de 24 heures à ma question sur la garantie. Bref, un achat que je referais, en connaissance de cause, et que je conseillerais à un proche qui cherche un bon rapport qualité-prix.",
+    "date": "2025-04-30T09:41:02.053Z",
+    "reviewerName": "Noah Haddad",
+    "reviewerEmail": "noah.haddad@x.dummyjson.com"
+  },
+  {
+    "rating": 2,
+    "comment": "Disappointing product!",
+    "date": "2025-04-30T09:41:02.053Z",
+    "reviewerName": "Inès Leroy",
+    "reviewerEmail": "ines.leroy@x.dummyjson.com"
+  },
+  {
+    "rating": 2,
+    "comment": "Would not recommend!",
+    "date": "2025-04-30T09:41:02.053Z",
+    "reviewerName": "Liam Gordon",
+    "reviewerEmail": "liam.gordon@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "Would buy again!",
+    "date": "2025-04-30T09:41:02.053Z",
+    "reviewerName": "Zoé Dubois",
+    "reviewerEmail": "zoe.dubois@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "Very happy with my purchase!",
+    "date": "2025-04-30T09:41:02.053Z",
+    "reviewerName": "Hugo Nguyen",
+    "reviewerEmail": "hugo.nguyen@x.dummyjson.com"
+  },
+  {
+    "rating": 4,
+    "comment": "Bon produit, livraison rapide.",
+    "date": "2025-04-30T09:41:02.053Z",
+    "reviewerName": "Léa Collins",
+    "reviewerEmail": "lea.collins@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "Excellent quality!",
+    "date": "2025-04-30T09:41:02.053Z",
+    "reviewerName": "Omar Bernard",
+    "reviewerEmail": "omar.bernard@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "Parfait, je recommande.",
+    "date": "2025-04-30T09:41:02.052Z",
+    "reviewerName": "Sofia Moreau",
+    "reviewerEmail": "sofia.moreau@x.dummyjson.com"
+  },
+  {
+    "rating": 3,
+    "comment": "Not bad, not great.",
+    "date": "2025-04-30T09:41:02.051Z",
+    "reviewerName": "Yanis Garcia",
+    "reviewerEmail": "yanis.garcia@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "Very happy with my purchase!",
+    "date": "2025-04-30T09:41:02.050Z",
+    "reviewerName": "Emma Martin",
+    "reviewerEmail": "emma.martin@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "Highly impressed!",
+    "date": "2025-04-30T09:41:02.049Z",
+    "reviewerName": "Karim Haddad",
+    "reviewerEmail": "karim.haddad@x.dummyjson.com"
+  },
+  {
+    "rating": 4,
+    "comment": "Very satisfied!",
+    "date": "2025-04-30T09:41:02.048Z",
+    "reviewerName": "Jade Leroy",
+    "reviewerEmail": "jade.leroy@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "Parfait, je recommande.",
+    "date": "2025-04-30T09:41:02.047Z",
+    "reviewerName": "Tom Gordon",
+    "reviewerEmail": "tom.gordon@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "J’ai utilisé ce produit tous les jours pendant trois semaines avant d’écrire cet avis, pour être sûr de ne pas juger trop vite. L’emballage était soigné, la notice claire et la mise en route a pris moins de cinq minutes. Au quotidien, il tient ses promesses sur l’essentiel, même si quelques détails de finition pourraient être améliorés : un bord un peu tranchant, une couleur légèrement différente de la photo. Le service client a répondu en moins de 24 heures à ma question sur la garantie. Bref, un achat que je referais, en connaissance de cause, et que je conseillerais à un proche qui cherche un bon rapport qualité-prix.",
+    "date": "2025-04-30T09:41:02.046Z",
+    "reviewerName": "Nora Dubois",
+    "reviewerEmail": "nora.dubois@x.dummyjson.com"
+  },
+  {
+    "rating": 4,
+    "comment": "Pretty good overall.",
+    "date": "2025-04-30T09:41:02.045Z",
+    "reviewerName": "Adam Nguyen",
+    "reviewerEmail": "adam.nguyen@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "Highly impressed!",
+    "date": "2025-04-29T09:41:02.053Z",
+    "reviewerName": "Eleanor Collins",
+    "reviewerEmail": "eleanor.collins@x.dummyjson.com"
+  },
+  {
+    "rating": 3,
+    "comment": "Average quality.",
+    "date": "2025-04-28T08:41:02.053Z",
+    "reviewerName": "Lucas Bernard",
+    "reviewerEmail": "lucas.bernard@x.dummyjson.com"
+  },
+  {
+    "rating": 1,
+    "comment": "Poor quality!",
+    "date": "2025-04-27T07:41:02.053Z",
+    "reviewerName": "Chloé Moreau",
+    "reviewerEmail": "chloe.moreau@x.dummyjson.com"
+  },
+  {
+    "rating": 4,
+    "comment": "Pretty good overall.",
+    "date": "2025-04-26T06:41:02.053Z",
+    "reviewerName": "Mateo Garcia",
+    "reviewerEmail": "mateo.garcia@x.dummyjson.com"
+  },
+  {
+    "rating": 4,
+    "comment": "Very satisfied!",
+    "date": "2025-04-25T05:41:02.053Z",
+    "reviewerName": "Aïcha Martin",
+    "reviewerEmail": "aicha.martin@x.dummyjson.com"
+  },
+  {
+    "rating": 3,
+    "comment": "Not bad, not great.",
+    "date": "2025-04-24T09:41:02.053Z",
+    "reviewerName": "Noah Haddad",
+    "reviewerEmail": "noah.haddad@x.dummyjson.com"
+  },
+  {
+    "rating": 4,
+    "comment": "Bon produit, livraison rapide.",
+    "date": "2025-04-23T08:41:02.053Z",
+    "reviewerName": "Inès Leroy",
+    "reviewerEmail": "ines.leroy@x.dummyjson.com"
+  },
+  {
+    "rating": 4,
+    "comment": "Pretty good overall.",
+    "date": "2025-04-22T07:41:02.053Z",
+    "reviewerName": "Liam Gordon",
+    "reviewerEmail": "liam.gordon@x.dummyjson.com"
+  },
+  {
+    "rating": 3,
+    "comment": "Not bad, not great.",
+    "date": "2025-04-21T06:41:02.053Z",
+    "reviewerName": "Zoé Dubois",
+    "reviewerEmail": "zoe.dubois@x.dummyjson.com"
+  },
+  {
+    "rating": 4,
+    "comment": "Great value for money!",
+    "date": "2025-04-20T05:41:02.053Z",
+    "reviewerName": "Hugo Nguyen",
+    "reviewerEmail": "hugo.nguyen@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "Highly impressed!",
+    "date": "2025-04-19T09:41:02.053Z",
+    "reviewerName": "Léa Collins",
+    "reviewerEmail": "lea.collins@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "J’ai utilisé ce produit tous les jours pendant trois semaines avant d’écrire cet avis, pour être sûr de ne pas juger trop vite. L’emballage était soigné, la notice claire et la mise en route a pris moins de cinq minutes. Au quotidien, il tient ses promesses sur l’essentiel, même si quelques détails de finition pourraient être améliorés : un bord un peu tranchant, une couleur légèrement différente de la photo. Le service client a répondu en moins de 24 heures à ma question sur la garantie. Bref, un achat que je referais, en connaissance de cause, et que je conseillerais à un proche qui cherche un bon rapport qualité-prix.",
+    "date": "2025-04-18T08:41:02.053Z",
+    "reviewerName": "Omar Bernard",
+    "reviewerEmail": "omar.bernard@x.dummyjson.com"
+  },
+  {
+    "rating": 4,
+    "comment": "Very satisfied!",
+    "date": "2025-04-17T07:41:02.053Z",
+    "reviewerName": "Sofia Moreau",
+    "reviewerEmail": "sofia.moreau@x.dummyjson.com"
+  },
+  {
+    "rating": 3,
+    "comment": "Average quality.",
+    "date": "2025-04-16T06:41:02.053Z",
+    "reviewerName": "Yanis Garcia",
+    "reviewerEmail": "yanis.garcia@x.dummyjson.com"
+  },
+  {
+    "rating": 1,
+    "comment": "Poor quality!",
+    "date": "2025-04-15T05:41:02.053Z",
+    "reviewerName": "Emma Martin",
+    "reviewerEmail": "emma.martin@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "Highly impressed!",
+    "date": "2025-04-14T09:41:02.053Z",
+    "reviewerName": "Karim Haddad",
+    "reviewerEmail": "karim.haddad@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "Excellent quality!",
+    "date": "2025-04-13T08:41:02.053Z",
+    "reviewerName": "Jade Leroy",
+    "reviewerEmail": "jade.leroy@x.dummyjson.com"
+  },
+  {
+    "rating": 4,
+    "comment": "Great value for money!",
+    "date": "2025-04-12T07:41:02.053Z",
+    "reviewerName": "Tom Gordon",
+    "reviewerEmail": "tom.gordon@x.dummyjson.com"
+  },
+  {
+    "rating": 2,
+    "comment": "Déçu par la finition.",
+    "date": "2025-04-11T06:41:02.053Z",
+    "reviewerName": "Nora Dubois",
+    "reviewerEmail": "nora.dubois@x.dummyjson.com"
+  },
+  {
+    "rating": 1,
+    "comment": "Very unhappy with my purchase!",
+    "date": "2025-04-10T05:41:02.053Z",
+    "reviewerName": "Adam Nguyen",
+    "reviewerEmail": "adam.nguyen@x.dummyjson.com"
+  },
+  {
+    "rating": 4,
+    "comment": "Very satisfied!",
+    "date": "2025-04-09T09:41:02.053Z",
+    "reviewerName": "Eleanor Collins",
+    "reviewerEmail": "eleanor.collins@x.dummyjson.com"
+  },
+  {
+    "rating": 3,
+    "comment": "Correct sans plus.",
+    "date": "2025-04-08T08:41:02.053Z",
+    "reviewerName": "Lucas Bernard",
+    "reviewerEmail": "lucas.bernard@x.dummyjson.com"
+  },
+  {
+    "rating": 4,
+    "comment": "Bon produit, livraison rapide.",
+    "date": "2025-04-07T07:41:02.053Z",
+    "reviewerName": "Chloé Moreau",
+    "reviewerEmail": "chloe.moreau@x.dummyjson.com"
+  },
+  {
+    "rating": 2,
+    "comment": "Would not recommend!",
+    "date": "2025-04-06T06:41:02.053Z",
+    "reviewerName": "Mateo Garcia",
+    "reviewerEmail": "mateo.garcia@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "J’ai utilisé ce produit tous les jours pendant trois semaines avant d’écrire cet avis, pour être sûr de ne pas juger trop vite. L’emballage était soigné, la notice claire et la mise en route a pris moins de cinq minutes. Au quotidien, il tient ses promesses sur l’essentiel, même si quelques détails de finition pourraient être améliorés : un bord un peu tranchant, une couleur légèrement différente de la photo. Le service client a répondu en moins de 24 heures à ma question sur la garantie. Bref, un achat que je referais, en connaissance de cause, et que je conseillerais à un proche qui cherche un bon rapport qualité-prix.",
+    "date": "2025-04-05T05:41:02.053Z",
+    "reviewerName": "Aïcha Martin",
+    "reviewerEmail": "aicha.martin@x.dummyjson.com"
+  },
+  {
+    "rating": 1,
+    "comment": "Very unhappy with my purchase!",
+    "date": "2025-04-04T09:41:02.053Z",
+    "reviewerName": "Noah Haddad",
+    "reviewerEmail": "noah.haddad@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "Excellent quality!",
+    "date": "2025-04-03T08:41:02.053Z",
+    "reviewerName": "Inès Leroy",
+    "reviewerEmail": "ines.leroy@x.dummyjson.com"
+  },
+  {
+    "rating": 2,
+    "comment": "Déçu par la finition.",
+    "date": "2025-04-02T07:41:02.053Z",
+    "reviewerName": "Liam Gordon",
+    "reviewerEmail": "liam.gordon@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "Would buy again!",
+    "date": "2025-04-01T06:41:02.053Z",
+    "reviewerName": "Zoé Dubois",
+    "reviewerEmail": "zoe.dubois@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "Very happy with my purchase!",
+    "date": "2025-03-31T05:41:02.053Z",
+    "reviewerName": "Hugo Nguyen",
+    "reviewerEmail": "hugo.nguyen@x.dummyjson.com"
+  },
+  {
+    "rating": 2,
+    "comment": "Déçu par la finition.",
+    "date": "2025-03-30T09:41:02.053Z",
+    "reviewerName": "Léa Collins",
+    "reviewerEmail": "lea.collins@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "Excellent quality!",
+    "date": "2025-03-29T08:41:02.053Z",
+    "reviewerName": "Omar Bernard",
+    "reviewerEmail": "omar.bernard@x.dummyjson.com"
+  },
+  {
+    "rating": 2,
+    "comment": "Would not recommend!",
+    "date": "2025-03-28T07:41:02.053Z",
+    "reviewerName": "Sofia Moreau",
+    "reviewerEmail": "sofia.moreau@x.dummyjson.com"
+  },
+  {
+    "rating": 3,
+    "comment": "Correct sans plus.",
+    "date": "2025-03-27T06:41:02.053Z",
+    "reviewerName": "Yanis Garcia",
+    "reviewerEmail": "yanis.garcia@x.dummyjson.com"
+  },
+  {
+    "rating": 4,
+    "comment": "Bon produit, livraison rapide.",
+    "date": "2025-03-26T05:41:02.053Z",
+    "reviewerName": "Emma Martin",
+    "reviewerEmail": "emma.martin@x.dummyjson.com"
+  },
+  {
+    "rating": 4,
+    "comment": "Pretty good overall.",
+    "date": "2025-03-25T09:41:02.053Z",
+    "reviewerName": "Karim Haddad",
+    "reviewerEmail": "karim.haddad@x.dummyjson.com"
+  },
+  {
+    "rating": 1,
+    "comment": "Produit arrivé cassé.",
+    "date": "2025-03-24T08:41:02.053Z",
+    "reviewerName": "Jade Leroy",
+    "reviewerEmail": "jade.leroy@x.dummyjson.com"
+  },
+  {
+    "rating": 4,
+    "comment": "J’ai utilisé ce produit tous les jours pendant trois semaines avant d’écrire cet avis, pour être sûr de ne pas juger trop vite. L’emballage était soigné, la notice claire et la mise en route a pris moins de cinq minutes. Au quotidien, il tient ses promesses sur l’essentiel, même si quelques détails de finition pourraient être améliorés : un bord un peu tranchant, une couleur légèrement différente de la photo. Le service client a répondu en moins de 24 heures à ma question sur la garantie. Bref, un achat que je referais, en connaissance de cause, et que je conseillerais à un proche qui cherche un bon rapport qualité-prix.",
+    "date": "2025-03-23T07:41:02.053Z",
+    "reviewerName": "Tom Gordon",
+    "reviewerEmail": "tom.gordon@x.dummyjson.com"
+  },
+  {
+    "rating": 5,
+    "comment": "Would buy again!",
+    "date": "2025-03-22T06:41:02.053Z",
+    "reviewerName": "Nora Dubois",
+    "reviewerEmail": "nora.dubois@x.dummyjson.com"
+  },
+  {
+    "rating": 4,
+    "comment": "Pretty good overall.",
+    "date": "2025-03-21T05:41:02.053Z",
+    "reviewerName": "Adam Nguyen",
+    "reviewerEmail": "adam.nguyen@x.dummyjson.com"
+  }
+]

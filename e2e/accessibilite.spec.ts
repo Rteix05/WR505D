@@ -16,6 +16,8 @@ const PAGES = [
   '/panier', // vide ; rempli avec un code promo : fin de `tunnel-clavier.spec.ts`
   '/produits/9',
   '/produits/117',
+  '/produits/2?avis_tri=note_asc&avis_notes=5,4', // avis : tri et filtre actifs
+  '/produits/2?avis_notes=3', // avis : filtre sans résultat
   '/produits/99999',
   '/commande/confirmation?numero=42',
   '/nexiste-pas',

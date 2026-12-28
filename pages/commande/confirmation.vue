@@ -15,16 +15,20 @@ function notFound(): never {
 // simulée (DummyJSON n'enregistre rien et répond toujours 209), il n'y a rien à relire ni à protéger.
 const orderNumber = parseOrderNumber(route.query.numero) ?? notFound()
 
+// Étape 5 du tunnel (#81) : « Étape 5 sur 5 – Confirmation – ChampaShop », focus sur le titre.
+useHead({ titleTemplate: '%s – ChampaShop' })
 useSeoMeta({
-  title: `Commande n° ${orderNumber} simulée`,
+  title: stepTitle('confirmation'),
   description: 'Confirmation de votre commande ChampaShop (paiement simulé).',
   robots: 'noindex, nofollow',
 })
+const { heading } = useStepHeading()
 </script>
 
 <template>
   <section class="confirmation" aria-labelledby="confirmation-title">
-    <h1 id="confirmation-title">Merci pour votre commande</h1>
+    <CheckoutSteps current="confirmation" />
+    <h1 id="confirmation-title" ref="heading" tabindex="-1">Merci pour votre commande</h1>
     <p class="confirmation__number">
       Commande n° <strong>{{ orderNumber }}</strong> simulée.
     </p>

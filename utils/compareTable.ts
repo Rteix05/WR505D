@@ -4,6 +4,28 @@ import { formatCents, toCents } from './price'
 import { discountBadge, formatRating } from './product'
 
 /**
+ * Champs demandés à l'API pour la page `/comparer` (`select`) : ceux du tableau, et rien
+ * d'autre. Un produit complet contient ses avis, donc l'adresse e-mail de chaque auteur,
+ * qui partirait sinon dans le HTML (#100).
+ */
+export const COMPARE_TABLE_FIELDS = [
+  'id',
+  'title',
+  'thumbnail',
+  'price',
+  'discountPercentage',
+  'rating',
+  'availabilityStatus',
+  'stock',
+  'brand',
+  'category',
+  'weight',
+  'dimensions',
+  'warrantyInformation',
+  'shippingInformation',
+] as const satisfies readonly (keyof CompareTableProduct)[]
+
+/**
  * Index des meilleures valeurs. Plusieurs index en cas d'égalité ; aucun si tous les
  * produits sont à égalité (dire « Meilleur prix » à tout le monde n'aide pas à choisir)
  * ou s'il n'y a qu'un produit.

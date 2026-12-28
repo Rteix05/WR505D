@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CHECKOUT_FIELDS,
   CHECKOUT_MAX_LENGTH,
+  CHECKOUT_STEPS,
   EMAIL_MAX_LENGTH,
+  checkoutErrorList,
+  contactSchema,
+  deliveryLabel,
   firstInvalidField,
+  parseCheckoutStep,
+  resolveCheckoutStep,
+  stepNumber,
+  stepTitle,
+  validatePayment,
   normalizeCheckoutForm,
   orderErrorMessage,
   parseOrderNumber,
@@ -10,7 +20,7 @@ import {
   toCartAddBody,
   validateCheckout,
 } from '../../utils/checkout'
-import type { CheckoutForm } from '../../types/checkout'
+import type { CheckoutForm, CheckoutProgress, CheckoutStep } from '../../types/checkout'
 import type { CartItem } from '../../types/cart'
 
 function form(overrides: Partial<CheckoutForm> = {}): CheckoutForm {
@@ -20,6 +30,7 @@ function form(overrides: Partial<CheckoutForm> = {}): CheckoutForm {
     address: '1 rue de Troyes',
     postalCode: '10000',
     city: 'Troyes',
+    phone: '06 12 34 56 78',
     ...overrides,
   }
 }
@@ -44,6 +55,7 @@ describe('normalizeCheckoutForm', () => {
           email: '  jean.dupont@exemple.fr  ',
           address: '1  rue\t de Troyes',
           city: ' Sainte   Savine ',
+          phone: ' 06  12 34   56 78 ',
         }),
       ),
     ).toEqual({
@@ -52,6 +64,7 @@ describe('normalizeCheckoutForm', () => {
       address: '1 rue de Troyes',
       postalCode: '10000',
       city: 'Sainte Savine',
+      phone: '06 12 34 56 78',
     })
   })
 
@@ -204,6 +217,7 @@ describe('prefillCheckout', () => {
       address: '',
       postalCode: '',
       city: '',
+      phone: '',
     })
   })
 
@@ -216,6 +230,7 @@ describe('prefillCheckout', () => {
       address: '',
       postalCode: '',
       city: '',
+      phone: '',
     })
   })
 
@@ -226,6 +241,7 @@ describe('prefillCheckout', () => {
       address: '',
       postalCode: '',
       city: '',
+      phone: '',
     })
   })
 
@@ -306,5 +322,245 @@ describe('orderErrorMessage', () => {
     expect(orderErrorMessage(new TypeError('fetch failed'))).toBe(
       'Impossible de joindre le serveur. Vérifiez votre connexion : votre panier est conservé.',
     )
+  })
+})
+
+// --- #80 : Zod, téléphone, paiement, étapes -------------------------------------
+
+describe('contactSchema (Zod)', () => {
+  it('accepte un formulaire normalisé valide et renvoie les mêmes valeurs', () => {
+    const result = contactSchema.safeParse(form())
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual(form())
+  })
+
+  it('refuse un champ manquant ou d’un autre type (la valeur vient du navigateur)', () => {
+    expect(contactSchema.safeParse({ ...form(), city: undefined }).success).toBe(false)
+    expect(contactSchema.safeParse({ ...form(), postalCode: 10000 }).success).toBe(false)
+  })
+
+  it('CHECKOUT_FIELDS suit exactement les champs du schéma', () => {
+    expect([...CHECKOUT_FIELDS].sort()).toEqual(Object.keys(contactSchema.shape).sort())
+  })
+})
+
+describe('validateCheckout : téléphone', () => {
+  it.each([
+    '06 12 34 56 78',
+    '0612345678',
+    '+33 6 12 34 56 78',
+    '+33 6.12.34.56.78',
+    '+81 965-431-3024',
+    '(01) 23 45 67 89',
+  ])('« %s » : valide', (phone) => {
+    expect(validateCheckout(form({ phone }))).toEqual({})
+  })
+
+  it('vide : message exact', () => {
+    expect(validateCheckout(form({ phone: '  ' }))).toEqual({
+      phone: 'Saisissez votre numéro de téléphone.',
+    })
+  })
+
+  it('lettres : message sur les caractères permis', () => {
+    expect(validateCheckout(form({ phone: '06 12 AB 56 78' })).phone).toBe(
+      'Le numéro de téléphone ne peut contenir que des chiffres, espaces, points, tirets et un « + » au début.',
+    )
+  })
+
+  it('« + » ailleurs qu’au début : refusé', () => {
+    expect(validateCheckout(form({ phone: '06+12345678' })).phone).toMatch(/« \+ » au début/)
+  })
+
+  it('7 chiffres : trop court ; 8 : valide (limite basse)', () => {
+    expect(validateCheckout(form({ phone: '1234567' })).phone).toBe(
+      'Le numéro de téléphone doit comporter entre 8 et 15 chiffres, par exemple 06 12 34 56 78.',
+    )
+    expect(validateCheckout(form({ phone: '12345678' }))).toEqual({})
+  })
+
+  it('15 chiffres : valide ; 16 : trop long (limite E.164)', () => {
+    expect(validateCheckout(form({ phone: '+123456789012345' }))).toEqual({})
+    expect(validateCheckout(form({ phone: '+1234567890123456' })).phone).toMatch(/entre 8 et 15/)
+  })
+
+  it('séparateurs seuls : compté comme 0 chiffre, pas comme valide', () => {
+    expect(validateCheckout(form({ phone: '-- ..' })).phone).toMatch(/entre 8 et 15/)
+  })
+
+  it('une seule erreur par champ, même si plusieurs règles échouent', () => {
+    // Vide ET hors format : seul le message « vide » est renvoyé (le plus utile).
+    expect(validateCheckout(form({ postalCode: '' }))).toEqual({
+      postalCode: 'Saisissez votre code postal.',
+    })
+  })
+})
+
+describe('checkoutErrorList', () => {
+  it('aucune erreur : liste vide', () => {
+    expect(checkoutErrorList({})).toEqual([])
+  })
+
+  it('ordre d’affichage des champs, pas ordre des clés', () => {
+    expect(checkoutErrorList({ phone: 'P', fullName: 'N', city: 'V' })).toEqual([
+      { field: 'fullName', message: 'N' },
+      { field: 'city', message: 'V' },
+      { field: 'phone', message: 'P' },
+    ])
+  })
+
+  it('formulaire vide : une ligne par champ, chacune avec le message de validateCheckout', () => {
+    const errors = validateCheckout(prefillCheckout(null))
+    const list = checkoutErrorList(errors)
+    expect(list.map((entry) => entry.field)).toEqual([...CHECKOUT_FIELDS])
+    expect(list[0]).toEqual({ field: 'fullName', message: 'Saisissez votre nom et prénom.' })
+  })
+})
+
+describe('validatePayment', () => {
+  it.each(['carte', 'virement'] as const)('« %s » : accepté', (payment) => {
+    expect(validatePayment(payment)).toEqual({ payment })
+  })
+
+  it.each([undefined, null, '', 'Carte', 'cheque', 42, ['carte']])(
+    '%j : message, jamais d’exception',
+    (value) => {
+      expect(validatePayment(value)).toEqual({ error: 'Choisissez un mode de paiement.' })
+    },
+  )
+})
+
+describe('deliveryLabel', () => {
+  it('livraison offerte', () => {
+    expect(deliveryLabel(0)).toBe('Livraison standard : offerte')
+  })
+
+  it('tarif en euros, au format français', () => {
+    expect(deliveryLabel(499)).toBe('Livraison standard : 4,99\u00a0€')
+  })
+})
+
+describe('prefillCheckout : profil de /auth/me', () => {
+  it('reprend adresse, code postal, ville et téléphone quand ils sont donnés', () => {
+    expect(
+      prefillCheckout({
+        firstName: 'Emily',
+        lastName: 'Johnson',
+        email: 'emily.johnson@x.dummyjson.com',
+        phone: '+81 965-431-3024',
+        address: { address: '626 Main Street', city: 'Phoenix', postalCode: '29112' },
+      }),
+    ).toEqual({
+      fullName: 'Emily Johnson',
+      email: 'emily.johnson@x.dummyjson.com',
+      address: '626 Main Street',
+      postalCode: '29112',
+      city: 'Phoenix',
+      phone: '+81 965-431-3024',
+    })
+  })
+
+  it('adresse partielle : les champs absents restent vides', () => {
+    const prefilled = prefillCheckout({
+      firstName: 'Jean',
+      lastName: 'Dupont',
+      email: 'j@exemple.fr',
+      address: { city: 'Troyes' },
+    })
+    expect(prefilled.city).toBe('Troyes')
+    expect(prefilled.address).toBe('')
+    expect(prefilled.postalCode).toBe('')
+  })
+
+  it('profil complet de DummyJSON : il passe la validation sans retouche', () => {
+    const prefilled = prefillCheckout({
+      firstName: 'Emily',
+      lastName: 'Johnson',
+      email: 'emily.johnson@x.dummyjson.com',
+      phone: '+81 965-431-3024',
+      address: { address: '626 Main Street', city: 'Phoenix', postalCode: '29112' },
+    })
+    expect(validateCheckout(prefilled)).toEqual({})
+  })
+})
+
+describe('étapes du tunnel', () => {
+  it('5 étapes dans l’ordre du sujet', () => {
+    expect(CHECKOUT_STEPS).toEqual([
+      'panier',
+      'connexion',
+      'coordonnees',
+      'livraison',
+      'confirmation',
+    ])
+    expect(CHECKOUT_STEPS.map(stepNumber)).toEqual([1, 2, 3, 4, 5])
+  })
+
+  it('stepTitle : « Étape 3 sur 5 – Coordonnées »', () => {
+    expect(stepTitle('coordonnees')).toBe('Étape 3 sur 5 – Coordonnées')
+    expect(stepTitle('livraison')).toBe('Étape 4 sur 5 – Livraison et paiement')
+    expect(stepTitle('panier')).toBe('Étape 1 sur 5 – Panier')
+  })
+})
+
+describe('parseCheckoutStep', () => {
+  it.each(CHECKOUT_STEPS)('« %s » : reconnu', (step) => {
+    expect(parseCheckoutStep(step)).toBe(step)
+  })
+
+  it('paramètre répété : la première valeur', () => {
+    expect(parseCheckoutStep(['livraison', 'panier'])).toBe('livraison')
+  })
+
+  it.each([undefined, null, '', 'Coordonnees', 'coordonnées', 'paiement', 3, ['inconnue']])(
+    '%j : null, jamais d’exception',
+    (value) => {
+      expect(parseCheckoutStep(value)).toBeNull()
+    },
+  )
+})
+
+describe('resolveCheckoutStep', () => {
+  const ready: CheckoutProgress = { cartEmpty: false, loggedIn: true, contactValid: true }
+
+  it('rien de demandé : l’étape la plus avancée permise', () => {
+    expect(resolveCheckoutStep(null, ready)).toBe('livraison')
+    expect(resolveCheckoutStep(null, { ...ready, contactValid: false })).toBe('coordonnees')
+  })
+
+  it('panier vide : toujours le panier, quelle que soit l’étape demandée', () => {
+    for (const step of CHECKOUT_STEPS) {
+      expect(resolveCheckoutStep(step, { ...ready, cartEmpty: true })).toBe('panier')
+    }
+  })
+
+  it('invité : on s’arrête à la connexion, le panier reste visible', () => {
+    const guest = { ...ready, loggedIn: false, contactValid: false }
+    expect(resolveCheckoutStep('livraison', guest)).toBe('connexion')
+    expect(resolveCheckoutStep('coordonnees', guest)).toBe('connexion')
+    expect(resolveCheckoutStep('panier', guest)).toBe('panier')
+  })
+
+  it('connecté : l’étape « connexion » est sautée', () => {
+    expect(resolveCheckoutStep('connexion', ready)).toBe('coordonnees')
+  })
+
+  it('coordonnées invalides : pas de saut à la livraison (lien partagé, URL tapée)', () => {
+    expect(resolveCheckoutStep('livraison', { ...ready, contactValid: false })).toBe('coordonnees')
+  })
+
+  it('retour en arrière permis : une étape déjà passée reste accessible', () => {
+    const cases: [CheckoutStep, CheckoutStep][] = [
+      ['panier', 'panier'],
+      ['coordonnees', 'coordonnees'],
+      ['livraison', 'livraison'],
+    ]
+    for (const [requested, expected] of cases) {
+      expect(resolveCheckoutStep(requested, ready)).toBe(expected)
+    }
+  })
+
+  it('confirmation : jamais par l’URL, seule une commande réussie y mène', () => {
+    expect(resolveCheckoutStep('confirmation', ready)).toBe('livraison')
   })
 })

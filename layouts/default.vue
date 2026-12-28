@@ -5,9 +5,21 @@ import { storeToRefs } from 'pinia'
 const { user } = storeToRefs(useAuthStore())
 const cart = useCartStore()
 
+// L'annonce de fusion du panier ne vaut que pour la page d'arrivée.
+const stopClearingNotice = useRouter().afterEach(() => {
+  cart.mergeNotice = ''
+})
+onScopeDispose(stopClearingNotice)
+
 const cartLabel = computed(
   (): string => `Panier, ${cart.itemCount} article${cart.itemCount > 1 ? 's' : ''}`,
 )
+// Barre du comparateur masquée dans le tunnel de commande (#85) : fixée en bas de l'écran,
+// elle recouvrait les champs sur mobile (audit Lighthouse `target-size`, WCAG 2.4.11), et
+// comparer des produits n'a pas de sens pendant le paiement.
+const route = useRoute()
+const showCompareBar = computed((): boolean => !route.path.startsWith('/commande'))
+
 const shipping = `${formatCents(SHIPPING_CENTS)}, offerte dès ${formatCents(FREE_SHIPPING_MIN_CENTS)}`
 </script>
 
@@ -71,11 +83,19 @@ const shipping = `${formatCents(SHIPPING_CENTS)}, offerte dès ${formatCents(FRE
 
     <main id="contenu" class="layout__main">
       <div class="container">
+        <!-- Toujours présente (même vide) : une région live n'annonce que ce qui change après. -->
+        <p
+          class="layout__notice"
+          :class="{ 'layout__notice--visible': cart.mergeNotice }"
+          aria-live="polite"
+        >
+          {{ cart.mergeNotice }}
+        </p>
         <slot />
       </div>
     </main>
 
-    <CompareBar />
+    <CompareBar v-if="showCompareBar" />
 
     <footer class="layout__footer">
       <div class="container layout__footer-grid">
@@ -103,6 +123,17 @@ const shipping = `${formatCents(SHIPPING_CENTS)}, offerte dès ${formatCents(FRE
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+}
+
+.layout__notice {
+  margin: 0;
+}
+.layout__notice--visible {
+  margin-bottom: var(--space-4);
+  padding: 0.75rem 1rem;
+  color: var(--color-success);
+  background: var(--color-success-bg);
+  border-radius: var(--radius-md);
 }
 
 /* --- En-tête ---------------------------------------------------------------------------- */

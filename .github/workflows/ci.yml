@@ -74,3 +74,39 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  # Bonus du sujet : Lighthouse en CI avec un seuil bloquant. Accessibilité >= 95 (mobile)
+  # sur l'accueil, le catalogue, la fiche, le comparateur et chaque étape du tunnel ; sous le
+  # seuil, scripts/lighthouse.mjs sort en erreur et la PR ne peut pas être mergée.
+  lighthouse:
+    name: Lighthouse accessibilité
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Navigateur Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build
+        run: npm run build
+
+      - name: Audit Lighthouse (seuil 95)
+        run: npm run lighthouse -- --out lighthouse-report
+
+      - name: Rapports Lighthouse
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: lighthouse-report/
+          retention-days: 7

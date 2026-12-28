@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // Une instance de page par produit : passer de /produits/1 à /produits/2 recharge tout
-// (galerie remise sur la première image, message d'ajout effacé).
-definePageMeta({ key: (route) => route.fullPath })
+// (galerie remise sur la première image, message d'ajout effacé). Le chemin et pas l'URL
+// complète : changer le tri ou le filtre des avis (?avis_tri=…) garde la même page, sans
+// recharger le produit ni remonter en haut (#79).
+definePageMeta({ key: (route) => route.path })
 
 const route = useRoute()
 const config = useRuntimeConfig()
@@ -21,12 +23,25 @@ function notFound(): never {
 
 const id = parseProductId(route.params.id) ?? notFound()
 
+// Formulaire des avis envoyé sans JavaScript (`avis_tri=date_desc&avis_notes=`) ou valeur
+// invalide dans l'URL : redirection vers l'URL canonique, avant de charger le produit.
+if (!isCanonicalReviewQuery(route.query)) {
+  await navigateTo(
+    { path: route.path, query: withReviewQuery(route.query, parseReviewQuery(route.query)) },
+    { replace: true },
+  )
+}
+
 const {
   data: product,
   error,
   refresh,
   status,
-} = await useAsyncData(`product-${id}`, () => api.getProduct(id))
+} = await useAsyncData(`product-${id}`, () => api.getProduct(id), {
+  // Adresses e-mail des auteurs d'avis retirées avant tout le reste (RGPD) : le résultat du
+  // transform est ce qui part dans le payload, donc elles n'apparaissent jamais dans le HTML.
+  transform: withPublicReviews,
+})
 // DummyJSON répond 404 pour un identifiant inconnu : on le transmet tel quel au navigateur.
 // Une autre erreur (réseau, 500) n'est pas une 404 : on propose de réessayer.
 if (httpStatusOf(error.value) === 404) notFound()
@@ -177,6 +192,8 @@ useHead({ link: [{ rel: 'canonical', href: canonical }] })
         </dl>
       </div>
     </article>
+
+    <ProductReviews v-if="product" :reviews="product.reviews" />
 
     <ProductRecentlyViewed v-if="product" :exclude-id="id" />
   </div>
