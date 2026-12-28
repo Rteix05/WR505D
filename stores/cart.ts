@@ -66,8 +66,40 @@ export const useCartStore = defineStore('cart', () => {
     persist()
   }
 
+  const { fetchUserCarts } = useAccountCartApi()
+  const { getProductsByIds } = useApi()
+  /** Annonce de la dernière fusion, affichée par le layout. Jamais persistée. */
+  const mergeNotice = ref('')
+
+  /**
+   * Fusionne le panier du compte avec le panier invité (#83). Renvoie le message à annoncer,
+   * ou `null`. La connexion ne doit jamais échouer à cause du panier : en cas d'erreur, le
+   * panier invité reste tel quel.
+   */
+  async function mergeAccountCart(userId: number): Promise<string | null> {
+    try {
+      const lines = accountCartLines(await fetchUserCarts(userId))
+      if (lines.length === 0) return null
+
+      const ids = [...lines, ...items.value].map((line) => line.productId)
+      const { products } = await getProductsByIds(ids, {
+        select: ['price', 'category', 'stock'],
+      })
+      const account = buildAccountCart(lines, products)
+      // Lu après les requêtes : un ajout fait pendant ce temps n'est pas perdu.
+      const guest = items.value
+      items.value = mergeCarts(guest, account.items, account.stockById)
+      persist()
+      return mergeMessage(guest, items.value)
+    } catch {
+      return null
+    }
+  }
+
   return {
     items,
+    mergeNotice,
+    mergeAccountCart,
     promoCode,
     itemCount,
     isEmpty,
