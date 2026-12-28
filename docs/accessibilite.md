@@ -92,6 +92,10 @@ npm run lighthouse        # lance le serveur de production, écrit docs/lighthou
 
 Job « Lighthouse accessibilité » de `.github/workflows/ci.yml` : build, puis `npm run lighthouse -- --out lighthouse-report`. Sous 95 sur une page, le job échoue et la PR ne peut pas être mergée. Les rapports sont joints au job (artefact `lighthouse-report`, 7 jours).
 
+Suite à la review de #98 (Radouan) : le premier passage en CI a échoué avant tout audit, Chromium refusant de démarrer sur Ubuntu (« No usable sandbox! »). Le script lance Chromium avec `--no-sandbox` **seulement en CI** (`process.env.CI`) : la machine est jetable et le navigateur n'ouvre que notre site, et Playwright fait de même par défaut. En local, le bac à sable reste actif. `puppeteer-core`, importé par le script, est maintenant déclaré dans `package.json` (avant, il n'était installé que comme dépendance de `lighthouse`).
+
+Pourquoi l'étape 4 est auditée en mode instantané (`snapshot`) et pas en navigation : la saisie du tunnel n'est jamais persistée (§ 9 de `docs/commande.md`). Charger `/commande?etape=livraison` directement ramène donc à l'étape 3, et un audit en navigation auditerait la mauvaise page. Le script remplit les coordonnées, clique « Continuer », puis audite la page affichée. Les audits d'accessibilité sont les mêmes dans les deux modes.
+
 En semaine 2 (§ 4), on avait écarté Lighthouse CI : même moteur qu'axe-core, déjà en CI. La semaine 3 a montré que ce n'était pas tout à fait vrai : le défaut ci-dessous vient de l'audit `target-size`, qui ne fait pas partie des règles WCAG 2.1 AA lancées par `accessibilite.spec.ts`.
 
 ### Défaut trouvé et corrigé
