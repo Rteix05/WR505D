@@ -210,6 +210,16 @@ Ordre conseillé : #1 (types) en premier car tout le reste en dépend, puis #7 (
 
 Ordre conseillé : #44, #45 et #49 d'abord (les briques dont tout dépend), puis #46, #47, #48 et #50. Le hotfix imposé (issue `bug-prod` ouverte par l'enseignant) est assigné à un membre et relu par un autre dès son apparition, et passe avant tout le reste (24 h ouvrées).
 
+### Semaine 3 : avis produits, tunnel de commande, fusion du panier, tests (milestone « Semaine 3 »)
+
+| Membre  | Rôle                                         | Issues (semaine 3)                                                                                                                                    |
+| ------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rafael  | Tunnel de commande, accessibilité, release   | #76 organisation de la semaine, #80 logique du tunnel (Zod), #81 tunnel en 5 étapes, #85 rapports Lighthouse et compte rendu NVDA, #86 release v1.0.0 |
+| Radouan | Fusion du panier et parcours de bout en bout | #82 logique pure de la fusion (`mergeCarts`), #83 fusion à la connexion, #84 parcours Playwright invité → connexion → fusion → commande               |
+| Marwan  | Avis produits                                | #77 logique pure des avis et jeu de test, #78 histogramme SVG des notes, #79 section « Avis clients » de la fiche produit                             |
+
+Ordre conseillé : #77, #80 et #82 d'abord (fonctions pures, sans dépendance), puis #78 et #81, puis #79 et #83. #84 et #85 viennent quand le tunnel et la fusion sont mergés, #86 en dernier.
+
 ## Usage de l'IA
 
 Chaque membre tient `docs/ai-usage/<prenom>.md` à jour (modèle : `docs/ai-usage/_modele.md`).
