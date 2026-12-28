@@ -4,6 +4,7 @@ import {
   discountReason,
   freeShippingRemainingCents,
   lineBeautyDiscountCents,
+  quantityAnnouncement,
   shippingNote,
 } from '../../utils/cartDetails'
 import { toCartLines } from '../../utils/cart'
@@ -140,5 +141,21 @@ describe('shippingNote', () => {
 
   it('panier vide : rien', () => {
     expect(shippingNote([], summaryOf([]))).toBeNull()
+  })
+})
+
+// Trouvé au test NVDA (#85) : un changement de quantité réussi n'était pas annoncé.
+// formatCents met une espace insécable avant « € » (\u00a0).
+describe('quantityAnnouncement', () => {
+  it('annonce la quantité et le total, au pluriel', () => {
+    expect(quantityAnnouncement('Mascara', 3, 3637)).toBe(
+      '« Mascara » : 3 exemplaires. Total du panier : 36,37\u00a0€.',
+    )
+  })
+
+  it('au singulier pour un exemplaire', () => {
+    expect(quantityAnnouncement('Mascara', 1, 999)).toBe(
+      '« Mascara » : 1 exemplaire. Total du panier : 9,99\u00a0€.',
+    )
   })
 })

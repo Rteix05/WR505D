@@ -25,19 +25,20 @@ Le site est alors disponible sur http://localhost:3000.
 
 ## Scripts
 
-| Script                  | Rôle                                                                                     |
-| ----------------------- | ---------------------------------------------------------------------------------------- |
-| `npm run dev`           | Serveur de développement                                                                 |
-| `npm run build`         | Build de production                                                                      |
-| `npm run preview`       | Prévisualise le build de production                                                      |
-| `npm run lint`          | ESLint (règle `no-explicit-any` en erreur)                                               |
-| `npm run lint:fix`      | ESLint avec correction automatique                                                       |
-| `npm run format`        | Formate le code avec Prettier                                                            |
-| `npm run format:check`  | Vérifie le formatage (utilisé par la CI)                                                 |
-| `npm run typecheck`     | Vérification TypeScript (`nuxt typecheck`)                                               |
-| `npm run test`          | Tests Vitest                                                                             |
-| `npm run test:coverage` | Tests + couverture (seuil 90 % sur `utils/promotions.ts`)                                |
-| `npm run test:e2e`      | Parcours Playwright sur le build de production (catalogue, connexion, accessibilité axe) |
+| Script                  | Rôle                                                                                                            |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`           | Serveur de développement                                                                                        |
+| `npm run build`         | Build de production                                                                                             |
+| `npm run preview`       | Prévisualise le build de production                                                                             |
+| `npm run lint`          | ESLint (règle `no-explicit-any` en erreur)                                                                      |
+| `npm run lint:fix`      | ESLint avec correction automatique                                                                              |
+| `npm run format`        | Formate le code avec Prettier                                                                                   |
+| `npm run format:check`  | Vérifie le formatage (utilisé par la CI)                                                                        |
+| `npm run typecheck`     | Vérification TypeScript (`nuxt typecheck`)                                                                      |
+| `npm run test`          | Tests Vitest                                                                                                    |
+| `npm run test:coverage` | Tests + couverture (seuil 90 % sur `utils/promotions.ts`)                                                       |
+| `npm run test:e2e`      | Parcours Playwright sur le build de production (catalogue, connexion, accessibilité axe)                        |
+| `npm run lighthouse`    | Audit Lighthouse accessibilité (mobile) après `npm run build`, rapports dans `docs/lighthouse/`, échoue sous 95 |
 
 La CI (`.github/workflows/ci.yml`) exécute sur chaque PR : install, lint, format, typecheck, tests avec couverture, build, puis un second job lance les parcours Playwright (rapport HTML en artefact).
 
@@ -178,7 +179,7 @@ Alternatives écartées (enchaîner les pages de l'API, route serveur avec cache
 
 ### Accessibilité
 
-Tunnel d'achat complet testé **au clavier seul** (`e2e/tunnel-clavier.spec.ts`) : accueil, tri, fiche, ajout au panier, quantité, code promo ; le test échoue si un élément n'est pas atteignable par tabulation. Lighthouse accessibilité à 100 sur l'accueil, le catalogue, la fiche, le panier, la connexion, le compte et le comparateur ; axe-core (WCAG 2.1 AA) sur chaque page en CI. Détails dans [docs/accessibilite.md](docs/accessibilite.md).
+Tunnel d'achat complet testé **au clavier seul** (`e2e/tunnel-clavier.spec.ts`), de l'accueil jusqu'au paiement et à la confirmation ; le test échoue si un élément n'est pas atteignable par tabulation. Lighthouse accessibilité (mobile) à 100 sur l'accueil, le catalogue, la fiche, le comparateur, le compte et **chaque étape du tunnel** ([rapports](docs/lighthouse/)), vérifié en CI avec un seuil bloquant à 95 (`npm run lighthouse`) ; axe-core (WCAG 2.1 AA) sur chaque page en CI. Détails dans [docs/accessibilite.md](docs/accessibilite.md).
 
 ## Conventions Git (GitFlow)
 

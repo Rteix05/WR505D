@@ -70,3 +70,14 @@ export function shippingNote(
   const remaining = freeShippingRemainingCents(items, summary)
   return remaining === null ? null : `Plus que ${formatCents(remaining)} pour la livraison offerte.`
 }
+
+/**
+ * Annonce d'un changement de quantité réussi, lue par la zone `role="status"` du panier.
+ * Trouvé au test NVDA (#85) : seul un refus (stock, quantité invalide) était annoncé, un
+ * « + » réussi ne disait rien. On annonce la nouvelle quantité et le nouveau total, ce que
+ * la personne voyante lit d'un coup d'œil.
+ */
+export function quantityAnnouncement(title: string, quantity: number, totalCents: number): string {
+  const unit = quantity > 1 ? 'exemplaires' : 'exemplaire'
+  return `« ${title} » : ${quantity} ${unit}. Total du panier : ${formatCents(totalCents)}.`
+}
