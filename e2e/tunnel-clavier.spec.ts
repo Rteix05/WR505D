@@ -80,6 +80,10 @@ test('tunnel d’achat complet au clavier seul : accueil → tri → fiche → p
   await tabTo(page, page.getByRole('button', { name: `Ajouter un exemplaire de ${productName}` }))
   await page.keyboard.press('Enter')
   await expect(page.getByLabel(`Quantité de ${productName}`)).toHaveValue('2')
+  // Annoncée aux lecteurs d'écran (trouvé au test NVDA, #85) : quantité et nouveau total.
+  await expect(page.getByRole('main').getByRole('status').first()).toContainText(
+    `« ${productName} » : 2 exemplaires. Total du panier :`,
+  )
 
   // 8. Code promo saisi au clavier, validé avec Entrée.
   await tabTo(page, page.getByLabel('Code promo'))
