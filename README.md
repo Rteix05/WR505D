@@ -162,6 +162,8 @@ Tunnel en 5 étapes (#81), chacune avec son titre (« Étape 3 sur 5 – Coordon
 
 À la connexion, le panier du compte (`GET /carts/user/{id}`) est fusionné puis annoncé (`aria-live`) après la redirection. En cas d'erreur, le panier invité est gardé tel quel.
 
+Parcours de bout en bout (invité, connexion, fusion, commande) : [docs/tests-checkout.md](docs/tests-checkout.md). Le fichier est `e2e/checkout.spec.ts` (le sujet écrit `tests/e2e/`).
+
 ### Filtre prix min / max
 
 DummyJSON n'a aucun paramètre de prix, et filtrer la page de 12 produits reçue donnerait des pages vides et un total faux. Stratégie retenue :
