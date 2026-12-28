@@ -1,8 +1,8 @@
 # Avis clients : choix techniques
 
-Issue #77 (logique pure et jeu de données, sections 1 à 8), puis #78 (histogramme, section 9). La section de la fiche produit (#79) s'appuie sur les deux.
+Issue #77 (logique pure et jeu de données, sections 1 à 8), #78 (histogramme, section 9) et #79 (section « Avis clients » de la fiche produit, section 10).
 
-Fichiers : `utils/reviews.ts`, `types/reviews.ts`, `tests/unit/reviews.spec.ts`, `tests/fixtures/reviews.json`, `components/product/ReviewHistogram.vue`, `tests/nuxt/ReviewHistogram.spec.ts`.
+Fichiers : `utils/reviews.ts`, `types/reviews.ts`, `tests/unit/reviews.spec.ts`, `tests/fixtures/reviews.json`, `components/product/ReviewHistogram.vue`, `tests/nuxt/ReviewHistogram.spec.ts`, `components/product/ProductReviews.vue`, `pages/produits/[id].vue`, `e2e/avis.spec.ts`.
 
 ## 1. Les fonctions
 
@@ -173,3 +173,67 @@ En contraste élevé Windows (`forced-colors: active`), les couleurs du système
 `tests/nuxt/ReviewHistogram.spec.ts` (10 tests, environnement Nuxt, avec le jeu de 60 avis) : 5 boutons de 5 à 1 et nom accessible complet, largeur de chaque barre égale au pourcentage, SVG sans dimension en pixels et masqué, aucun `<rect>` hors d'un bouton, `aria-pressed` et coche selon `selected`, `toggle` émis avec la bonne note, mise à jour quand les props changent, groupe nommé par son titre, aucun avis (barres à 0, pas de `NaN`).
 
 Vérification à la main sur une page temporaire (non commitée) : clavier (Entrée et Espace), pas de débordement à 375 px, axe-core en clair et en sombre. Le parcours Playwright et le contrôle axe de la vraie fiche produit arrivent avec #79, quand l'histogramme y est branché.
+
+## 10. Section « Avis clients » sur la fiche (#79)
+
+`<ProductReviews>` en bas de `/produits/[id]`, après les informations du produit : note moyenne, nombre d'avis, tri, histogramme qui filtre, liste.
+
+### Adresses e-mail : retirées avant d'arriver au composant (RGPD)
+
+DummyJSON renvoie `reviewerEmail` pour chaque avis. On ne l'affiche pas, mais **ne pas l'afficher ne suffit pas** : le produit chargé par `useAsyncData` est copié tel quel dans le payload envoyé au navigateur (`<script id="__NUXT_DATA__">`), donc dans le HTML.
+
+- `useAsyncData(…, { transform: withPublicReviews })` : le `transform` s'exécute sur le serveur, avant la mise en payload. Les adresses ne sont ni dans le HTML, ni dans le payload, ni dans les props du composant.
+- Le type le garantit : le produit de la page est un `PublicProduct` (avis `PublicReview`, sans `reviewerEmail`). Écrire `review.reviewerEmail` dans le composant serait une erreur de compilation.
+- `toPublicReview` recopie les champs **gardés** (note, commentaire, date, nom) plutôt que de supprimer `reviewerEmail` : si l'API ajoute un jour un champ personnel, il ne passera pas.
+- Vérifié dans le HTML rendu par le serveur : `e2e/avis.spec.ts` récupère la page sans navigateur et vérifie qu'aucune adresse (`x@y.z`) n'y figure, alors que les noms des auteurs y sont.
+
+Constaté en vérifiant, hors de cette issue : l'accueil, `/produits` et `/comparer` chargent des produits complets, donc leurs avis, et ces adresses sont dans leur HTML (21, 30 et 5 adresses mesurées). À corriger dans une issue dédiée (même `transform`, ou `select` sans `reviews`).
+
+### Tri et filtre sans appel réseau, sans remonter la page
+
+- Les avis arrivent avec le produit (`GET /products/{id}`) : tri, filtre, répartition et moyenne sont calculés dans le navigateur par les fonctions de #77, sur ce tableau. Aucun appel.
+- **La clé de page était `route.fullPath`** (pour repartir de zéro en passant d'un produit à l'autre). Avec elle, changer `?avis_tri=` créait une nouvelle instance de page : produit rechargé, page reconstruite. La clé est maintenant `route.path` : `/produits/1` → `/produits/2` recrée toujours la page, mais `/produits/2?avis_tri=…` garde la même.
+- Même chemin, query différente : le `scrollBehavior` de Nuxt ne fait pas défiler. Le fragment éventuel (`#avis`) est gardé dans la navigation : le retirer ferait remonter la page en haut (Nuxt revient en haut quand un fragment disparaît).
+- Vérifié par Playwright : aucune requête vers l'API ni de `_payload` pendant le tri, et la position de défilement ne bouge pas de plus de 5 px.
+
+### L'URL, seule source de vérité
+
+- Tri et filtre sont lus dans `route.query` (`parseReviewQuery`) à chaque rendu, jamais copiés dans un `ref` : lien partagé, rechargement et bouton retour donnent toujours la même vue.
+- Chaque changement ajoute une entrée d'historique (`navigateTo` sans `replace`) : le bouton retour revient au filtre précédent (testé sur deux retours).
+- Les autres paramètres de la fiche sont gardés (`withReviewQuery`), y compris par « Réinitialiser ».
+- URL invalide ou non canonique (`avis_tri=prix`, `avis_notes=4,5`, `avis_notes=`, clés inversées) : redirection (302) vers l'URL canonique, avant même de charger le produit, comme le catalogue. `isCanonicalReviewQuery` compare aussi l'ordre des clés. Un test vérifie qu'une URL redirigée est canonique (pas de boucle).
+
+### Sans JavaScript
+
+Toute la section est un `<form method="get">` dont l'action revient sur la section (`/produits/2#avis`) :
+
+| Élément                 | Sans JavaScript                                                                                  | Avec JavaScript                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| Menu de tri             | Choisir, puis « Appliquer »                                                                      | Appliqué dès le choix, bouton « Appliquer » retiré |
+| Barres de l'histogramme | Boutons d'envoi `name="avis_notes"` qui portent la sélection basculée (`5,4`), calculée au rendu | `toggle` émis, envoi annulé                        |
+| « Réinitialiser »       | Lien vers la fiche sans `avis_*`                                                                 | Même lien, navigation sans rechargement            |
+
+- Un bouton d'envoi ne transmet son nom et sa valeur que s'il est celui qui est cliqué. « Appliquer » porte donc les notes en cours (`avis_notes=5,4`) et chaque barre porte la sélection qu'elle produit : jamais deux `avis_notes` dans la même requête.
+- Le menu de tri est placé **avant** l'histogramme : le navigateur envoie les champs dans l'ordre du document, donc `avis_tri` puis `avis_notes`, l'ordre de `toReviewQuery`. Placé après (première version), chaque clic sur une barre donnait une deuxième URL pour la même vue ; le test Playwright sans JavaScript l'a montré.
+- Le formulaire encode la virgule (`avis_notes=5%2C4`) : même valeur une fois décodée, aucune redirection nécessaire.
+- Rejetées : des cases à cocher en plus de l'histogramme (deux contrôles pour le même filtre), et un `<noscript>` (le bouton « Appliquer » est retiré par `onMounted`, le HTML serveur et la première hydratation restent identiques).
+
+**Tri appliqué dès le choix, alors que le catalogue attend « Appliquer ».** Dans le catalogue, changer le tri charge une autre page de résultats depuis l'API ; le faire à chaque flèche du clavier serait lent et déroutant (WCAG 3.2.2). Ici, rien n'est chargé et le focus reste sur le menu : seul l'ordre de la liste change, ce qui n'est pas un changement de contexte au sens de WCAG.
+
+### Affichage
+
+- **Moyenne à une décimale** : « 3,3 sur 5 » (`formatAverage`, toujours une décimale : 4 → « 4,0 »), suivie de « moyenne de 3 avis ». Calculée sur les avis (section 3) : elle peut différer de la note affichée en haut de la fiche, qui est `product.rating` de DummyJSON (même valeur que sur les cartes du catalogue et que pour le tri par note). Les deux libellés le disent : « Note » en haut, « moyenne de 3 avis » ici.
+- **Dates** : `Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' })` → « 30 avril 2025 », dans un `<time datetime="2025-04-30T09:41:02.053Z">`. Fuseau fixe : sans lui, le serveur (UTC) et le navigateur pourraient écrire deux jours différents pour un avis posté vers minuit, et l'hydratation échouerait. Testé avec 23 h 30 UTC le 31 décembre → « 1 janvier 2025 ».
+- **Étoiles** décoratives (`aria-hidden`), note écrite pour les lecteurs d'écran (« Note : 4 sur 5 »).
+- **Nombre d'avis annoncé** (`aria-live="polite"`) : « 2 avis affichés sur 3 » après un filtre. `aria-live` seul, sans `role="status"` : la fiche a déjà sa zone `role="status"` (ajout au panier).
+- **Filtre sans résultat** : « Aucun avis avec 3 étoiles. » (`ratingsLabel` : « 1 étoile », « 4 ou 5 étoiles », « 1, 2 ou 3 étoiles ») et un lien « Voir tous les avis ».
+- **Produit sans avis** : « Aucun avis pour ce produit pour le moment. », sans histogramme ni tri.
+- Clé de liste : index de l'avis dans la réponse de l'API (DummyJSON n'a pas d'identifiant d'avis, et le produit 1 a deux avis du même auteur à la même date). Les fonctions de tri et de filtre étant génériques (section 1), elles gardent ce champ `index`.
+- Commentaires longs : `overflow-wrap: anywhere`, aucun débordement à 375 px (vérifié).
+
+### Tests
+
+- `tests/unit/reviews.spec.ts` : `isCanonicalReviewQuery` (10 cas et l'absence de boucle), `toPublicReview` et `withPublicReviews` (aucun `@` dans le JSON, produit reçu non modifié), dates (fuseau de Paris, date illisible), moyenne, `ratingsLabel`.
+- `tests/nuxt/ReviewHistogram.spec.ts` : mode formulaire (boutons d'envoi, valeur basculée, envoi annulé avec JavaScript).
+- `e2e/avis.spec.ts` (12 parcours, produit 2 : avis 5, 4 et 1 étoiles) : moyenne, histogramme et dates ; tri sans appel réseau ni défilement ; filtre au clavier par l'histogramme (Entrée, Espace, décocher) ; filtre sans résultat ; « Réinitialiser » qui garde les autres paramètres ; bouton retour ; lien partagé ; URL invalide ; aucune adresse dans le HTML ; sans JavaScript (tri, filtre par les barres, réinitialisation).
+- `e2e/accessibilite.spec.ts` : fiche avec tri et filtre actifs, et avec un filtre sans résultat (axe-core, WCAG 2.1 AA).

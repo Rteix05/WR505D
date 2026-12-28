@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import fixture from '../fixtures/reviews.json'
-import type { Review } from '../../types/dummyjson'
+import type { Product, Review } from '../../types/dummyjson'
 import type { RatingValue, ReviewSort } from '../../types/reviews'
 import {
   DEFAULT_REVIEW_SORT,
@@ -8,7 +8,13 @@ import {
   averageRating,
   computeRatingDistribution,
   filterReviews,
+  formatAverage,
+  formatReviewDate,
+  isCanonicalReviewQuery,
   parseReviewQuery,
+  ratingsLabel,
+  toPublicReview,
+  withPublicReviews,
   sortReviews,
   toReviewQuery,
   toggleRating,
@@ -349,5 +355,90 @@ describe('withReviewQuery', () => {
     const query = { avis_notes: '4' }
     withReviewQuery(query, { sort: 'date_desc', ratings: [] })
     expect(query).toEqual({ avis_notes: '4' })
+  })
+})
+
+describe('isCanonicalReviewQuery', () => {
+  it.each([
+    [{}, true],
+    [{ avis_tri: 'note_desc', avis_notes: '5,4' }, true],
+    [{ ref: 'mail' }, true],
+    [{ avis_tri: 'date_desc' }, false], // valeur par défaut écrite
+    [{ avis_notes: '' }, false], // formulaire sans JavaScript, aucune note
+    [{ avis_notes: '4,5' }, false], // désordre
+    [{ avis_notes: ['5', '4'] }, false], // paramètre répété
+    [{ avis_tri: 'prix' }, false], // invalide
+    [{ avis_notes: '5', avis_tri: 'note_asc' }, false], // ordre des clés inversé
+    [{ avis_notes: '4,abc' }, false],
+  ])('%j → %s', (query, expected) => {
+    expect(isCanonicalReviewQuery(query)).toBe(expected)
+  })
+
+  it('après redirection, l’URL est canonique (pas de boucle)', () => {
+    const query = { avis_tri: 'date_desc', avis_notes: ['4', 'x', '5'], ref: 'mail' }
+    expect(isCanonicalReviewQuery(withReviewQuery(query, parseReviewQuery(query)))).toBe(true)
+  })
+})
+
+describe('toPublicReview et withPublicReviews (RGPD)', () => {
+  it('retire l’adresse e-mail, garde le reste', () => {
+    const publicReview = toPublicReview(review(4, '2025-01-01T00:00:00.000Z', 'Lucas'))
+    expect(publicReview).toEqual({
+      rating: 4,
+      comment: '',
+      date: '2025-01-01T00:00:00.000Z',
+      reviewerName: 'Lucas',
+    })
+    expect('reviewerEmail' in publicReview).toBe(false)
+  })
+
+  it('aucune adresse dans le produit sérialisé (ce qui part dans le payload)', () => {
+    const product = { id: 1, title: 'Mascara', reviews } as unknown as Product
+    const json = JSON.stringify(withPublicReviews(product))
+    expect(json).not.toMatch(/@/)
+    expect(json).toContain('Mascara')
+    expect(withPublicReviews(product).reviews).toHaveLength(reviews.length)
+  })
+
+  it('ne modifie pas le produit reçu', () => {
+    const product = { id: 1, reviews: [review(5, undefined, 'a')] } as unknown as Product
+    withPublicReviews(product)
+    expect(product.reviews[0]!.reviewerEmail).toBe('a@x.dummyjson.com')
+  })
+})
+
+describe('formatReviewDate', () => {
+  it('date DummyJSON en français : « 30 avril 2025 »', () => {
+    expect(formatReviewDate('2025-04-30T09:41:02.053Z')).toBe('30 avril 2025')
+  })
+
+  it('fuseau de Paris, quel que soit celui du serveur : 23 h 30 UTC le 31 décembre = 1er janvier', () => {
+    expect(formatReviewDate('2024-12-31T23:30:00.000Z')).toBe('1 janvier 2025')
+  })
+
+  it('date illisible : chaîne vide, jamais d’erreur', () => {
+    expect(formatReviewDate('pas une date')).toBe('')
+  })
+})
+
+describe('formatAverage', () => {
+  it.each([
+    [4, '4,0'],
+    [3.7, '3,7'],
+    [5, '5,0'],
+  ])('%d → %s', (average, expected) => {
+    expect(formatAverage(average)).toBe(expected)
+  })
+})
+
+describe('ratingsLabel', () => {
+  it.each<[RatingValue[], string]>([
+    [[1], '1 étoile'],
+    [[3], '3 étoiles'],
+    [[5, 4], '4 ou 5 étoiles'],
+    [[3, 1, 2], '1, 2 ou 3 étoiles'],
+    [[], ''],
+  ])('%j → « %s »', (ratings, expected) => {
+    expect(ratingsLabel(ratings)).toBe(expected)
   })
 })
