@@ -102,14 +102,14 @@ En semaine 2 (§ 4), on avait écarté Lighthouse CI : même moteur qu'axe-core,
 
 Protocole : NVDA 2026.3.3 (copie portable) sous Windows 11, sur le build de production lancé en local, compte `emilys`. Navigation au clavier seul (Tab, flèches, Entrée, Espace) et par titres (H). Test fait par Rafael le 28/12/2026.
 
-| Étape                 | À vérifier                                                                           | Résultat                                                                 |
-| --------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| Panier                | Titre annoncé à l'arrivée, quantités et code promo annoncés (`role="status"`)        | **Défaut** : un « + » réussi n'était pas annoncé. Corrigé (voir dessous) |
-| Connexion             | Indicateur d'étapes lu (« étape actuelle »), erreur d'identifiants annoncée          | OK                                                                       |
-| Coordonnées           | Focus et lecture du titre « Étape 3 sur 5 – Coordonnées », champs et `autocomplete`  | OK                                                                       |
-| Coordonnées, erreurs  | Récapitulatif lu en entier à la soumission, lien → champ, message lu avec le champ   | OK                                                                       |
-| Livraison et paiement | Groupe « Mode de paiement » annoncé, radios aux flèches, erreur si rien n'est choisi | OK                                                                       |
-| Confirmation          | Titre « Merci pour votre commande » lu à l'arrivée                                   | OK                                                                       |
+| Étape                 | À vérifier                                                                           | Résultat                                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Panier                | Titre annoncé à l'arrivée, quantités et code promo annoncés (`role="status"`)        | **Défaut** : un « + » réussi n'était pas annoncé. Corrigé (voir dessous), puis revérifié avec NVDA : OK |
+| Connexion             | Indicateur d'étapes lu (« étape actuelle »), erreur d'identifiants annoncée          | OK                                                                                                      |
+| Coordonnées           | Focus et lecture du titre « Étape 3 sur 5 – Coordonnées », champs et `autocomplete`  | OK                                                                                                      |
+| Coordonnées, erreurs  | Récapitulatif lu en entier à la soumission, lien → champ, message lu avec le champ   | OK                                                                                                      |
+| Livraison et paiement | Groupe « Mode de paiement » annoncé, radios aux flèches, erreur si rien n'est choisi | OK                                                                                                      |
+| Confirmation          | Titre « Merci pour votre commande » lu à l'arrivée                                   | OK                                                                                                      |
 
 ### Problèmes trouvés et corrigés
 
