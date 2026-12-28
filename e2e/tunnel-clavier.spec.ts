@@ -100,7 +100,9 @@ test('tunnel d’achat complet au clavier seul : accueil → tri → fiche → p
   expect(results.violations.map((violation) => violation.id)).toEqual([])
 
   // Suite à la review de #69 (Marwan) : le parcours continue jusqu'au paiement (#81).
-  // 11. « Valider ma commande » → connexion (étape 2), au clavier.
+  // 11. « Valider ma commande » → connexion (étape 2), au clavier. Panier du compte simulé vide :
+  // la fusion à la connexion (#83) ajouterait sinon le vrai panier d'emilys.
+  await page.route('**/carts/user/*', (route) => route.fulfill({ json: { carts: [] } }))
   await tabTo(page, page.getByRole('link', { name: 'Valider ma commande' }))
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/connexion\?redirect=/)

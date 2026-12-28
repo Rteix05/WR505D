@@ -23,6 +23,10 @@ async function fillCart(context: BrowserContext, baseURL: string | undefined): P
 }
 
 async function login(page: Page): Promise<void> {
+  // Panier du compte simulé vide : la fusion à la connexion (#83) ajouterait sinon le vrai panier
+  // d'emilys (moto, robe…) et les montants vérifiés ici changeraient. La fusion a son propre
+  // parcours : e2e/checkout.spec.ts.
+  await page.route('**/carts/user/*', (route) => route.fulfill({ json: { carts: [] } }))
   await page.getByLabel("Nom d'utilisateur").fill(DEMO.username)
   await page.getByLabel('Mot de passe').fill(DEMO.password)
   await page.getByRole('button', { name: 'Se connecter' }).click()
