@@ -107,7 +107,16 @@ Alternative rejetée : `GET /products?limit=0` (tout le catalogue en un appel) p
 
 - Dans le récapitulatif, chaque remise a sa ligne, son montant et une phrase qui explique pourquoi elle s'applique (`discountReason`). Quand le code est plafonné, la phrase le dit : « Code réduit à 8,99 € : le total des remises est limité à 25 % du montant brut. »
 - Sur chaque ligne beauté, la part de la remise beauté est affichée (`lineBeautyDiscountCents`). `computeCart` arrondit ligne par ligne, donc la somme des parts est **exactement** la remise du récapitulatif : un test le vérifie avec des lignes à 0,05 €, où un arrondi global donnerait un centime d'écart.
-- En bonus, « Plus que X € pour la livraison offerte » (sauf avec un produit furniture, qui ne l'a jamais).
+- En bonus, « Plus que X € pour la livraison offerte » tant que le seuil de 80 € n'est pas atteint.
+- **Avec un meuble (catégorie `furniture`), la livraison n'est jamais offerte, et on le dit** (correction du bug #90). Avant, la ligne affichait « 4,90 € » sans rien, même pour un lit à 1 899,99 € : l'utilisateur, qui voyait « Plus que X € » sur ses autres paniers, ne comprenait pas pourquoi la règle ne s'appliquait plus. La phrase vient maintenant de `shippingNote` (`utils/cartDetails.ts`), une fonction pure qui choisit l'explication :
+
+  | Panier                    | Ligne « Livraison »                                                                                       |
+  | ------------------------- | --------------------------------------------------------------------------------------------------------- |
+  | Avec un meuble            | 4,90 €, « Livraison payante : votre panier contient un meuble (mobilier exclu de la livraison offerte). » |
+  | Sans meuble, sous 80 €    | 4,90 €, « Plus que X € pour la livraison offerte. »                                                       |
+  | Sans meuble, 80 € ou plus | Offerte, sans phrase                                                                                      |
+
+  Sur la page de commande, « Plus que X € » n'est pas affiché (on n'incite plus à ajouter des articles), mais l'explication du meuble l'est : elle justifie un montant que l'utilisateur va payer. Le montant lui-même vient toujours de `computeCart` ; `shippingNote` ne fait qu'expliquer. Tests : `tests/unit/cartDetails.spec.ts` (le scénario de l'issue en non-régression) et `e2e/livraison.spec.ts` (panier avec et sans JavaScript).
 
 Exemple (scénario 2 du sujet, 3 × beauté à 19,99 €, code TROYES10) :
 

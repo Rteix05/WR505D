@@ -56,8 +56,9 @@ if (!cart.isEmpty && route.query.etape !== undefined && step.value === 'coordonn
 // Pré-remplissage depuis /auth/me (le sujet) : adresse et téléphone, que le store d'auth ne
 // garde pas (profil réduit). Une seule fois : revenir à l'étape garde ce qui a été tapé.
 if (!checkout.initialized) {
+  // Clé par compte : le profil mis en cache d'un compte ne sert jamais au suivant.
   const { data: profile } = await useAsyncData(
-    'checkout-profile',
+    `checkout-profile-${user.value?.id ?? 'invite'}`,
     // Seuls les champs utiles sortent de la fonction : le payload SSR ne contient rien d'autre.
     async () => prefillCheckout(await $authFetch<User>('/auth/me')),
   )
@@ -240,9 +241,10 @@ async function onPay(): Promise<void> {
             </p>
           </section>
 
+          <!-- Le groupe porte la description (lue en y entrant), chaque bouton radio porte
+               aria-invalid comme les autres champs (suite à la review de #97). -->
           <fieldset
             class="checkout__fieldset"
-            :aria-invalid="paymentError ? 'true' : undefined"
             :aria-describedby="paymentError ? 'payment-error payment-notice' : 'payment-notice'"
           >
             <legend>Mode de paiement (obligatoire)</legend>
@@ -256,6 +258,7 @@ async function onPay(): Promise<void> {
                 type="radio"
                 name="payment"
                 :value="method"
+                :aria-invalid="paymentError ? 'true' : undefined"
               />
               <label :for="`payment-${method}`">{{ PAYMENT_LABELS[method] }}</label>
             </div>
@@ -289,7 +292,11 @@ async function onPay(): Promise<void> {
           </ul>
           <NuxtLink to="/panier">Modifier le panier</NuxtLink>
         </section>
-        <CartSummaryPanel :summary="cart.summary" :free-shipping-remaining-cents="null" />
+        <!-- Pas d'incitation « Plus que X € » ici, mais l'explication du meuble reste (#90). -->
+        <CartSummaryPanel
+          :summary="cart.summary"
+          :shipping-note="shippingNote(cart.items, cart.summary, { freeShippingHint: false })"
+        />
       </div>
     </div>
   </section>

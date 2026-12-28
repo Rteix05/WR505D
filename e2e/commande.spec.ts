@@ -22,13 +22,13 @@ async function fillCart(context: BrowserContext, baseURL: string | undefined): P
   ])
 }
 
-async function login(page: Page): Promise<void> {
+async function login(page: Page, account = DEMO): Promise<void> {
   // Panier du compte simulé vide : la fusion à la connexion (#83) ajouterait sinon le vrai panier
   // d'emilys (moto, robe…) et les montants vérifiés ici changeraient. La fusion a son propre
   // parcours : e2e/checkout.spec.ts.
   await page.route('**/carts/user/*', (route) => route.fulfill({ json: { carts: [] } }))
-  await page.getByLabel("Nom d'utilisateur").fill(DEMO.username)
-  await page.getByLabel('Mot de passe').fill(DEMO.password)
+  await page.getByLabel("Nom d'utilisateur").fill(account.username)
+  await page.getByLabel('Mot de passe').fill(account.password)
   await page.getByRole('button', { name: 'Se connecter' }).click()
 }
 
@@ -228,9 +228,36 @@ test.describe('Tunnel de commande (#65, #81)', () => {
     await page.getByRole('button', { name: /^Payer/ }).click()
 
     await expect(page.locator('.error-summary')).toBeFocused()
+    // Chaque bouton radio est marqué invalide, comme les autres champs (review de #97).
+    await expect(page.getByLabel('Carte')).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByLabel('Virement')).toHaveAttribute('aria-invalid', 'true')
     await main(page).getByRole('link', { name: 'Choisissez un mode de paiement.' }).click()
     await expect(page.getByLabel('Carte')).toBeFocused()
     expect(orders).toEqual([])
+  })
+
+  // Suite à la review de #97 : la saisie d'un compte restait en mémoire pour le compte
+  // suivant dans le même onglet. Navigation par liens (pas de rechargement), sinon la mémoire
+  // de l'onglet repartirait de zéro et le test passerait sans rien prouver.
+  test('déconnexion puis autre compte dans le même onglet : rien de la saisie précédente', async ({
+    page,
+  }) => {
+    await openCheckout(page)
+    await page.getByLabel('Adresse', { exact: true }).fill('12 rue de la Cité')
+    await expect(page.getByLabel('Nom et prénom')).toHaveValue('Emily Johnson')
+
+    await page.getByRole('banner').getByRole('link', { name: 'Mon compte' }).click()
+    await page.getByRole('button', { name: 'Se déconnecter' }).click()
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Connexion' })).toBeVisible()
+
+    await cartLink(page).click()
+    await page.getByRole('link', { name: 'Valider ma commande' }).click()
+    await expectLoginRedirect(page)
+    await login(page, { username: 'michaelw', password: 'michaelwpass' })
+    await expect(page).toHaveURL(/\/commande$/)
+
+    await expect(page.getByLabel('Nom et prénom')).toHaveValue('Michael Williams')
+    await expect(page.getByLabel('Adresse', { exact: true })).not.toHaveValue('12 rue de la Cité')
   })
 
   test('étape sautée par l’URL : ?etape=livraison sans coordonnées validées → coordonnées', async ({

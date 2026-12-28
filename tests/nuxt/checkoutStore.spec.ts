@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import type { CheckoutForm } from '~/types/checkout'
+import type { AuthUser } from '~/types/dummyjson'
 
 const prefilled: CheckoutForm = {
   fullName: 'Emily Johnson',
@@ -73,6 +74,52 @@ describe('useCheckoutStore', () => {
     expect(store.initialized).toBe(false)
     expect(store.contactDone).toBe(false)
     expect(store.payment).toBeNull()
+  })
+
+  // Suite à la review de #97 : la saisie d'un compte ne doit jamais apparaître au suivant.
+  describe('changement de compte', () => {
+    const account = (id: number, firstName: string, lastName: string): AuthUser => ({
+      id,
+      username: firstName.toLowerCase(),
+      email: `${firstName.toLowerCase()}@example.com`,
+      firstName,
+      lastName,
+      image: '',
+    })
+    const emily = account(1, 'Emily', 'Johnson')
+    const michael = account(2, 'Michael', 'Williams')
+
+    function filledStore(): ReturnType<typeof useCheckoutStore> {
+      useUserStore().setUser(emily)
+      const store = useCheckoutStore()
+      store.init(prefilled)
+      store.confirmContact(prefilled)
+      store.setPayment('carte')
+      return store
+    }
+
+    it('déconnexion (logout ou session expirée) : tout est vidé', () => {
+      const store = filledStore()
+      useUserStore().setUser(null)
+      expect(store.form).toEqual(prefillCheckout(null))
+      expect(store.initialized).toBe(false)
+      expect(store.contactDone).toBe(false)
+      expect(store.payment).toBeNull()
+    })
+
+    it('autre compte sans déconnexion : tout est vidé', () => {
+      const store = filledStore()
+      useUserStore().setUser(michael)
+      expect(store.form).toEqual(prefillCheckout(null))
+      expect(store.initialized).toBe(false)
+    })
+
+    it('même compte rechargé (profil rafraîchi) : la saisie reste', () => {
+      const store = filledStore()
+      useUserStore().setUser({ ...emily })
+      expect(store.form).toEqual(prefilled)
+      expect(store.payment).toBe('carte')
+    })
   })
 
   it('n’est jamais persisté : aucun cookie écrit', () => {
