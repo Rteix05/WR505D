@@ -23,6 +23,14 @@ describe('toAuthUser', () => {
       phone: '+81 965-431-3024',
       birthDate: '1996-5-30',
       role: 'admin',
+      address: {
+        address: '626 Main Street',
+        city: 'Phoenix',
+        state: 'Mississippi',
+        stateCode: 'MS',
+        postalCode: '29112',
+        country: 'United States',
+      },
       // Champs réellement renvoyés par /auth/me mais absents du type
       password: 'emilyspass',
       bank: { cardNumber: '3693233511855044' },

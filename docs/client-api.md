@@ -118,3 +118,22 @@ Le temps total est celui de la requête **la plus lente**, pas la somme : les ap
 ## 7. Tests
 
 `tests/unit/dummyjsonApi.spec.ts` : construction des query params (valeurs omises, `order` par défaut), URL de chaque méthode, encodage du slug, transmission du `signal`, propagation des erreurs HTTP. `getProductsByIds` : appels lancés en parallèle, ordre conservé malgré des réponses dans le désordre, succès partiel (un 404 et une erreur réseau au milieu), tout en échec et liste vide, doublons, transmission de `select` et `signal`. Vérifié aussi contre la vraie API : `[16, 99999, 1, 16]` → produits 16 et 1 dans l'ordre, 99999 dans `missingIds`, 3 appels. Vérifié aussi à la main contre la vraie API : page 2 triée (12 produits sur 194), recherche `phone` (23 résultats), catégorie `mens-shirts` (5), produit 1, 24 catégories.
+
+## 8. Aucune adresse e-mail dans le HTML (#100)
+
+Suite à la review de #92. Un produit complet de DummyJSON contient ses avis, et chaque avis l'adresse e-mail de son auteur (`reviewerEmail`). Ce que renvoie `useAsyncData` part dans le payload `__NUXT_DATA__`, donc dans le HTML : les listes chargées en entier y écrivaient ces adresses. Mesuré en production avant la correction :
+
+| Page                | Adresses dans le HTML | Après |
+| ------------------- | --------------------- | ----- |
+| `/`                 | 21                    | 0     |
+| `/produits`         | 30                    | 0     |
+| `/comparer?ids=1,2` | 5                     | 0     |
+
+La fiche produit garde ses avis complets : #92 retire les adresses dans le `transform` de sa page.
+
+**Choix : ne pas demander les avis.** Les routes de liste (`getProducts`, `searchProducts`, `getProductsByCategory`) envoient toujours `select` avec les champs d'une carte (`PRODUCT_SUMMARY_FIELDS`, déjà utilisé par `getAllProductSummaries`), et renvoient le type `ProductsResponse<ProductSummary>`. `/comparer` demande `COMPARE_TABLE_FIELDS` (`utils/compareTable.ts`), les champs de son tableau.
+
+- Rejeté : retirer les adresses après réception (comme le `transform` de #92). Il faudrait penser à le faire sur chaque nouvelle page de liste ; ici, le type empêche d'afficher un champ qui n'a pas été demandé.
+- En prime : moins de données. La page 1 du catalogue (12 produits) passe de 18,8 Ko à 2,6 Ko de réponse JSON.
+
+**Tests.** `tests/unit/dummyjsonApi.spec.ts` vérifie le `select` de chaque route de liste et l'absence de `reviews` dans les deux listes de champs. `e2e/donnees-personnelles.spec.ts` lit le HTML envoyé par le serveur (comme un `curl`) sur l'accueil, le catalogue (catégorie, recherche, filtrage local) et le comparateur, et y cherche une adresse e-mail. Il vérifie d'abord que la page contient des produits, sinon il passerait à vide.

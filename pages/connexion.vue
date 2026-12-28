@@ -1,14 +1,20 @@
 <script setup lang="ts">
 const route = useRoute()
 const auth = useAuthStore()
+const cart = useCartStore()
 
+const redirectTo = computed((): string => safeRedirect(route.query.redirect))
+// Venu du tunnel de commande : c'est l'étape 2 (#81), avec l'indicateur d'étapes et son titre.
+const inCheckout = computed((): boolean => /^\/commande(?:[/?]|$)/.test(redirectTo.value))
+
+useHead({ titleTemplate: (): string => (inCheckout.value ? '%s – ChampaShop' : '%s · ChampaShop') })
 useSeoMeta({
-  title: 'Connexion',
+  title: (): string => (inCheckout.value ? stepTitle('connexion') : 'Connexion'),
   description: 'Connectez-vous à votre compte ChampaShop.',
   robots: 'noindex, nofollow',
 })
 
-const redirectTo = computed((): string => safeRedirect(route.query.redirect))
+const { heading } = useStepHeading(() => inCheckout.value)
 
 // Déjà connecté : inutile d'afficher le formulaire.
 if (auth.isAuthenticated) {
@@ -42,7 +48,10 @@ async function onSubmit(): Promise<void> {
   pending.value = true
   try {
     await auth.login({ username: username.value.trim(), password: password.value })
+    const notice = auth.user ? await cart.mergeAccountCart(auth.user.id) : null
     await navigateTo(redirectTo.value)
+    // Après la redirection : le layout efface l'annonce à chaque changement de page.
+    cart.mergeNotice = notice ?? ''
   } catch (error) {
     formError.value = loginErrorMessage(error)
     password.value = ''
@@ -54,7 +63,8 @@ async function onSubmit(): Promise<void> {
 
 <template>
   <section class="login" aria-labelledby="login-title">
-    <h1 id="login-title">Connexion</h1>
+    <CheckoutSteps v-if="inCheckout" current="connexion" />
+    <h1 id="login-title" ref="heading" tabindex="-1">Connexion</h1>
 
     <p class="login__demo">
       Compte de démonstration : <strong>emilys</strong> / <strong>emilyspass</strong>
