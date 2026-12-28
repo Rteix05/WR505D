@@ -100,7 +100,7 @@ En semaine 2 (§ 4), on avait écarté Lighthouse CI : même moteur qu'axe-core,
 
 ## 7. Test au lecteur d'écran (NVDA)
 
-Protocole : NVDA 2026.3.3 (copie portable) sous Windows 11, sur le build de production lancé en local, compte `emilys`. Navigation au clavier seul (Tab, flèches, Entrée, Espace) et par titres (H). Test fait par Rafael le 28/12/2026.
+Protocole : NVDA 2026.3.3 (copie portable) avec Chrome sous Windows 11, sur le build de production lancé en local, compte `emilys`. Navigation au clavier seul (Tab, flèches, Entrée, Espace) et par titres (H). Test fait par Rafael le 28/12/2026.
 
 | Étape                 | À vérifier                                                                           | Résultat                                                                                                |
 | --------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
