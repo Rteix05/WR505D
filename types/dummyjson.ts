@@ -115,6 +115,18 @@ export interface User extends DummyUserProfile {
   birthDate: string
   /** Non utilisé par l'application : `string` pour ne pas casser si l'API ajoute un rôle. */
   role: string
+  /** Adresse postale, lue seulement pour pré-remplir la commande (#80) ; jamais stockée. */
+  address: UserAddress
+}
+
+/** `address` de GET /auth/me (réponse réelle vérifiée ; `coordinates` non typé, inutile ici). */
+export interface UserAddress {
+  address: string
+  city: string
+  state: string
+  stateCode: string
+  postalCode: string
+  country: string
 }
 
 /** Ce que l'application garde de l'utilisateur connecté (state Pinia, payload SSR). */

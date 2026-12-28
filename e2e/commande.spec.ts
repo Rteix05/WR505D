@@ -73,6 +73,7 @@ test.describe('Commande et paiement simulé (#65)', () => {
     await page.getByLabel('Adresse', { exact: true }).fill('12 rue de la Cité')
     await page.getByLabel('Code postal').fill('10 000')
     await page.getByLabel('Ville').fill('Troyes')
+    await page.getByLabel('Téléphone').fill('06 12 34 56 78')
     // Total du moteur de promotions, pas celui de DummyJSON : 34,97 € - 3,50 € (beauté -10 %
     // dès 3 articles) + 4,90 € de livraison.
     await page.getByRole('button', { name: 'Payer 36,37 € (paiement simulé)' }).click()
@@ -128,6 +129,9 @@ test.describe('Commande et paiement simulé (#65)', () => {
     await expect(page.getByLabel('Ville')).toBeFocused()
     await page.keyboard.type('Troyes')
     await page.keyboard.press('Tab')
+    await expect(page.getByLabel('Téléphone')).toBeFocused()
+    await page.keyboard.type('06 12 34 56 78')
+    await page.keyboard.press('Tab')
     await expect(page.getByRole('button', { name: /^Payer/ })).toBeFocused()
     await page.keyboard.press('Enter')
 
@@ -142,6 +146,7 @@ test.describe('Commande et paiement simulé (#65)', () => {
     await page.getByLabel('Adresse', { exact: true }).fill('12 rue de la Cité')
     await page.getByLabel('Code postal').fill('10000')
     await page.getByLabel('Ville').fill('Troyes')
+    await page.getByLabel('Téléphone').fill('06 12 34 56 78')
     await page.getByRole('button', { name: /^Payer/ }).click()
 
     await expect(main(page).getByRole('alert')).toHaveText(

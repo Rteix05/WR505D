@@ -27,6 +27,7 @@ const LABELS: Record<CheckoutField, string> = {
   address: 'Adresse',
   postalCode: 'Code postal',
   city: 'Ville',
+  phone: 'Téléphone',
 }
 // Valeurs `autocomplete` standard : le navigateur propose les coordonnées enregistrées (WCAG 1.3.5).
 const AUTOCOMPLETE: Record<CheckoutField, string> = {
@@ -35,7 +36,11 @@ const AUTOCOMPLETE: Record<CheckoutField, string> = {
   address: 'street-address',
   postalCode: 'postal-code',
   city: 'address-level2',
+  phone: 'tel',
 }
+
+// `email` et `tel` : clavier adapté sur mobile ; le reste en texte.
+const INPUT_TYPES: Partial<Record<CheckoutField, string>> = { email: 'email', phone: 'tel' }
 
 // Pré-rempli avec le profil connecté : l'utilisateur n'a plus qu'à saisir son adresse.
 const form = reactive<CheckoutForm>(prefillCheckout(user.value))
@@ -126,7 +131,7 @@ async function onSubmit(): Promise<void> {
                 :ref="(element) => setInput(field, element)"
                 v-model="form[field]"
                 :name="field"
-                :type="field === 'email' ? 'email' : 'text'"
+                :type="INPUT_TYPES[field] ?? 'text'"
                 :inputmode="field === 'postalCode' ? 'numeric' : undefined"
                 :autocomplete="AUTOCOMPLETE[field]"
                 required
