@@ -40,7 +40,7 @@ describe('useCartStore.mergeAccountCart', () => {
       [1, 3],
       [3, 1],
     ])
-    expect(message).toBe('2 articles de votre compte ont été ajoutés à votre panier')
+    expect(message).toBe('2 articles de votre compte ont été ajoutés à votre panier.')
   })
 
   it('annonce aussi ce que le stock a retiré au panier invité', async () => {
@@ -49,7 +49,7 @@ describe('useCartStore.mergeAccountCart', () => {
     fetchUserCarts.mockResolvedValue(accountCart({ id: 3, quantity: 1 }))
 
     expect(await cart.mergeAccountCart(1)).toBe(
-      '1 article de votre compte a été ajouté à votre panier. 2 articles de votre panier ont été retirés faute de stock',
+      '1 article de votre compte a été ajouté à votre panier. 2 articles de votre panier ont été retirés faute de stock.',
     )
   })
 

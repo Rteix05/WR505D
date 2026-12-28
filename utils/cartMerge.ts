@@ -68,7 +68,7 @@ export function mergeCarts(
     const fromGuest = guestLines.get(productId)
     const fromAccount = accountLines.get(productId)
     const base = fromGuest ?? fromAccount
-    // Toujours vrai (l'identifiant vient d'une des deux cartes) : sert au typage seulement.
+    // Jamais vrai (l'identifiant vient d'une des deux cartes) : sert au typage seulement.
     if (!base) continue
 
     const stock = resolveStock(
