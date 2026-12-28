@@ -90,7 +90,8 @@ export const useCartStore = defineStore('cart', () => {
       const guest = items.value
       items.value = mergeCarts(guest, account.items, account.stockById)
       persist()
-      return mergeMessage(guest, items.value)
+      const messages = [mergeMessage(guest, items.value), removedMessage(guest, items.value)]
+      return messages.filter((message) => message !== null).join('. ') || null
     } catch {
       return null
     }

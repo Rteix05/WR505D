@@ -43,6 +43,16 @@ describe('useCartStore.mergeAccountCart', () => {
     expect(message).toBe('2 articles de votre compte ont été ajoutés à votre panier')
   })
 
+  it('annonce aussi ce que le stock a retiré au panier invité', async () => {
+    const cart = useCartStore()
+    cart.add({ id: 1, price: 9.99, category: 'beauty', stock: 99 }, 7)
+    fetchUserCarts.mockResolvedValue(accountCart({ id: 3, quantity: 1 }))
+
+    expect(await cart.mergeAccountCart(1)).toBe(
+      '1 article de votre compte a été ajouté à votre panier. 2 articles de votre panier ont été retirés faute de stock',
+    )
+  })
+
   it('panier du compte vide : panier invité intact, aucun produit demandé', async () => {
     const cart = useCartStore()
     cart.add({ id: 1, price: 9.99, category: 'beauty', stock: 5 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_CART_LINES } from '../../utils/cart'
-import { mergeCarts, mergeMessage } from '../../utils/cartMerge'
+import { mergeCarts, mergeMessage, removedMessage } from '../../utils/cartMerge'
 import type { CartItem } from '../../types/cart'
 
 function item(productId: number, quantity: number, overrides: Partial<CartItem> = {}): CartItem {
@@ -211,5 +211,31 @@ describe('mergeMessage', () => {
 
   it('ne dit rien si les deux paniers sont vides', () => {
     expect(mergeMessage([], [])).toBeNull()
+  })
+})
+
+describe('removedMessage (suite à la review de #88)', () => {
+  it('signale un article invité en rupture', () => {
+    const guest = [item(A, 2)]
+    expect(removedMessage(guest, mergeCarts(guest, [], { [A]: 0 }))).toBe(
+      '2 articles de votre panier ont été retirés faute de stock',
+    )
+  })
+
+  it('signale une quantité réduite par le stock, au singulier', () => {
+    const guest = [item(A, 4)]
+    expect(removedMessage(guest, mergeCarts(guest, [], { [A]: 3 }))).toBe(
+      '1 article de votre panier a été retiré faute de stock',
+    )
+  })
+
+  it('ne dit rien quand l’invité garde tout', () => {
+    const guest = [item(A, 2)]
+    expect(removedMessage(guest, mergeCarts(guest, [item(C, 1)], STOCK))).toBeNull()
+  })
+
+  it('retire la ligne quand aucun stock n’est utilisable', () => {
+    const guest = [item(A, 1, { stock: -1 })]
+    expect(mergeCarts(guest, [], { [A]: -1 })).toEqual([])
   })
 })
