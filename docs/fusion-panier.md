@@ -25,7 +25,7 @@ Fonctions pures dans `utils/`, sans Vue ni Pinia, comme `utils/cart.ts` : elles 
 | Stock absent ou invalide       | Plus petit stock porté par les lignes (`CartItem.stock`)    | `stockById` fait foi quand il sait ; sinon on sous-estime plutôt que de laisser dépasser. Négatif, décimal et `NaN` sont traités comme inconnus |
 | Doublons dans un même panier   | Quantités additionnées **avant** la comparaison des 2 côtés | Un panier mal formé ne doit pas perdre d'exemplaires ni faire planter la fusion                                                                 |
 | Quantité 0, négative, décimale | Ligne ignorée                                               | Même validation que le cookie (`isPositiveInteger`)                                                                                             |
-| Plus de 30 lignes              | Gardées dans l'ordre, tronquées à `MAX_CART_LINES`          | Le cookie ne doit pas dépasser 4 Ko                                                                                                             |
+| Plus de 30 lignes              | Gardées dans l'ordre, tronquées à `MAX_CART_LINES`          | Le cookie ne doit pas dépasser 4 Ko. Les lignes du compte en trop sautent sans message (cas rare)                                               |
 
 **Prix et catégorie** viennent de la ligne invité si elle existe, sinon de celle du compte. La resynchronisation (`syncCartWithProducts`) corrigera ensuite les prix avec l'API et prévient l'utilisateur si besoin.
 
@@ -50,6 +50,8 @@ Résultat : `A×3, B×1, C×1`. Avec un stock de A à 2, A serait plafonné à *
 Sur l'exemple : A passe de 2 à 3 (+1), C est ajouté (+1), B ne change pas (0). Total 2 : « 2 articles de votre compte ont été ajoutés à votre panier ». Pour 1 : « 1 article de votre compte a été ajouté à votre panier ».
 
 On renvoie `null` quand rien n'a changé : panier du compte vide, ou panier invité qui contenait déjà tout. Ce que le plafond du stock a retiré n'est pas compté : on n'annonce pas des articles que l'utilisateur n'a pas.
+
+**Suite à la review de #88** : `removedMessage` compte les exemplaires que le stock a retirés au panier **invité** (rupture ou quantité réduite), pour qu'ils ne disparaissent pas sans explication. Exemple : invité A×5, stock 3 → « 2 articles de votre panier ont été retirés faute de stock ». Les deux messages sont annoncés ensemble.
 
 ## À la connexion (#83)
 
