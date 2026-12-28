@@ -5,6 +5,12 @@ import { storeToRefs } from 'pinia'
 const { user } = storeToRefs(useAuthStore())
 const cart = useCartStore()
 
+// L'annonce de fusion du panier ne vaut que pour la page d'arrivée.
+const stopClearingNotice = useRouter().afterEach(() => {
+  cart.mergeNotice = ''
+})
+onScopeDispose(stopClearingNotice)
+
 const cartLabel = computed(
   (): string => `Panier, ${cart.itemCount} article${cart.itemCount > 1 ? 's' : ''}`,
 )
@@ -71,6 +77,14 @@ const shipping = `${formatCents(SHIPPING_CENTS)}, offerte dès ${formatCents(FRE
 
     <main id="contenu" class="layout__main">
       <div class="container">
+        <!-- Toujours présente (même vide) : une région live n'annonce que ce qui change après. -->
+        <p
+          class="layout__notice"
+          :class="{ 'layout__notice--visible': cart.mergeNotice }"
+          aria-live="polite"
+        >
+          {{ cart.mergeNotice }}
+        </p>
         <slot />
       </div>
     </main>
@@ -103,6 +117,17 @@ const shipping = `${formatCents(SHIPPING_CENTS)}, offerte dès ${formatCents(FRE
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+}
+
+.layout__notice {
+  margin: 0;
+}
+.layout__notice--visible {
+  margin-bottom: var(--space-4);
+  padding: 0.75rem 1rem;
+  color: var(--color-success);
+  background: var(--color-success-bg);
+  border-radius: var(--radius-md);
 }
 
 /* --- En-tête ---------------------------------------------------------------------------- */
