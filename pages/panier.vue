@@ -1,15 +1,19 @@
 <script setup lang="ts">
+const cart = useCartStore()
+
+// Panier rempli = étape 1 du tunnel de commande (#81) : titre « Étape 1 sur 5 – Panier ».
+useHead({ titleTemplate: (): string => (cart.isEmpty ? '%s · ChampaShop' : '%s – ChampaShop') })
 useSeoMeta({
-  title: 'Panier',
+  title: (): string => (cart.isEmpty ? 'Panier' : stepTitle('panier')),
   description: 'Votre panier ChampaShop : articles, code promo, remises et total.',
   robots: 'noindex, nofollow',
 })
 
-const cart = useCartStore()
 const { productFor, syncMessages } = await useCartProducts()
 
 const statusMessage = ref('')
-const titleRef = ref<HTMLHeadingElement | null>(null)
+// Focus sur le titre en arrivant d'une autre étape (« Retour au panier ») ou d'une autre page.
+const { heading: titleRef } = useStepHeading()
 
 const promoAccepted = computed((): boolean =>
   cart.summary.discounts.some((discount) => discount.id === 'TROYES10'),
@@ -36,6 +40,7 @@ function onRemove(productId: number): void {
 
 <template>
   <section class="cart" aria-labelledby="cart-title">
+    <CheckoutSteps v-if="!cart.isEmpty" current="panier" />
     <h1 id="cart-title" ref="titleRef" tabindex="-1">Mon panier</h1>
 
     <p role="status" class="cart__status">{{ statusMessage }}</p>

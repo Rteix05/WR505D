@@ -72,3 +72,65 @@ Le sujet de la semaine 3 impose une « validation de formulaire typée (Zod ou V
 | Pré-remplissage : adresse et téléphone facultatifs dans `CheckoutProfile` | Le store ne garde qu'un profil réduit (pas de téléphone ni d'adresse dans le payload SSR, voir `docs/authentification.md`). Seul `/auth/me` les donne : #81 décide de les lire au moment de la commande, sans les stocker.                                   |
 
 Tests (`tests/unit/checkout.spec.ts`) : téléphone (formats valides, lettres, « + » mal placé, 7/8 et 15/16 chiffres, séparateurs seuls), une erreur par champ, récapitulatif dans l'ordre d'affichage, paiement (valeurs valides et 7 invalides), libellé de livraison, pré-remplissage complet et partiel (le profil réel de DummyJSON passe la validation), lecture de `?etape=`, et `resolveCheckoutStep` pour chaque cas (panier vide, invité, connecté, retour arrière, confirmation).
+
+## 9. Le tunnel en 5 étapes (#81)
+
+### Où vit chaque étape
+
+| Étape                    | URL                               | Pourquoi là                                                                                                                                                            |
+| ------------------------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Panier                | `/panier`                         | La page existe déjà avec tout ce que demande l'étape (récapitulatif `computeCart`, quantités, code promo) : la dupliquer dans `/commande` ferait deux paniers à tenir. |
+| 2. Connexion             | `/connexion?redirect=/commande`   | Le middleware `auth` existant y envoie l'invité et le ramène ensuite. C'est aussi ce qu'attend le parcours Playwright du sujet (`redirect=/commande`).                 |
+| 3. Coordonnées           | `/commande`                       | L'URL du `redirect` : après la connexion, on arrive directement sur l'étape à remplir.                                                                                 |
+| 4. Livraison et paiement | `/commande?etape=livraison`       | Même page, autre étape : le bouton précédent la fait revenir aux coordonnées sans recharger.                                                                           |
+| 5. Confirmation          | `/commande/confirmation?numero=…` | Inchangée (#65) : rechargeable, rendue par le serveur, vraie 404 pour un numéro invalide.                                                                              |
+
+L'indicateur d'étapes (`components/checkout/CheckoutSteps.vue`) apparaît sur les cinq : `/panier` l'affiche quand il n'est pas vide, `/connexion` seulement quand on vient du tunnel (`redirect` vers `/commande`).
+
+### Choix et raisons
+
+| Choix                                                                        | Pourquoi                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Saisie dans un store Pinia **non persisté** (`stores/checkout.ts`)           | « Retour » et le bouton précédent doivent garder les champs (le sujet). Le store survit aux navigations, pas à un rechargement. Le persister (cookie, `localStorage`) garderait une adresse et un téléphone sur le poste : refusé, comme la règle de l'équipe sur les profils. Après un rechargement, on repart du profil `/auth/me`.          |
+| Pré-remplissage depuis `/auth/me`, une seule fois                            | Le sujet le demande, et le store d'auth ne garde pas l'adresse ni le téléphone (profil réduit). `useAsyncData` ne renvoie que les 6 champs du formulaire : le reste de la réponse (mot de passe, carte, SSN…) ne sort jamais du serveur. `init()` ne fait rien la deuxième fois : revenir à l'étape n'écrase pas ce qui a été tapé.            |
+| Coordonnées « validées » (`contactDone`) seulement par « Continuer »         | Un profil pré-rempli est souvent valide : sans ce drapeau, `?etape=livraison` (tapé, partagé, ou par un `/commande` sans étape) sauterait l'étape sans que l'utilisateur ait vu son adresse. Modifier un champ après coup referme la livraison (`editContact`).                                                                                |
+| Étape refusée : l'URL est corrigée (`replace`)                               | `?etape=livraison` sans coordonnées affiche les coordonnées **et** remplace l'URL par `/commande` : sinon le bouton précédent ramènerait sur une étape qui n'existe pas encore.                                                                                                                                                                |
+| Focus sur le `<h1 tabindex="-1">`, pas au premier chargement                 | À chaque changement d'étape (navigation ou `?etape=` sur la même page), le lecteur d'écran annonce la nouvelle étape et la tabulation repart du haut (`useStepHeading`). Au premier chargement, le navigateur place déjà le focus en haut de page : le déplacer surprendrait.                                                                  |
+| `<title>` « Étape 3 sur 5 – Coordonnées – ChampaShop »                       | Format exact du sujet : la page change le séparateur du site (`·`) pour `–`, seulement sur les pages du tunnel (et `/panier` rempli).                                                                                                                                                                                                          |
+| Récapitulatif d'erreurs focalisé, liens vers les champs                      | Le sujet. Le récapitulatif reçoit le focus (`tabindex="-1"`) : le lecteur d'écran lit le titre (« Le formulaire contient 3 erreurs : ») puis la liste. Un clic sur un lien donne le focus au champ : une ancre seule fait défiler sans déplacer le focus dans tous les navigateurs. Le champ garde `aria-invalid` et `aria-describedby` (#65). |
+| Libellé « (obligatoire) » écarté au profit d'une phrase au-dessus des champs | Tous les champs sont obligatoires : une phrase les couvre tous. L'ajouter à chaque libellé allongeait le nom accessible lu à chaque champ (« Adresse (obligatoire), zone de texte »).                                                                                                                                                          |
+| Paiement en boutons radio dans un `fieldset` / `legend`                      | Le groupe est annoncé (« Mode de paiement (obligatoire) ») ; les flèches changent de choix, Tab sort du groupe. L'erreur « Choisissez un mode de paiement. » est reliée au groupe (`aria-describedby`) et figure dans le récapitulatif.                                                                                                        |
+| Erreurs de l'API dans le `role="alert"` présent dès le chargement            | Inchangé depuis #65 : une zone ajoutée au moment de l'erreur n'est pas toujours annoncée.                                                                                                                                                                                                                                                      |
+
+### Cas limites
+
+| Cas                                          | Comportement                                                                                                                     |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `?etape=livraison` sans coordonnées validées | Étape 3 affichée, URL remplacée par `/commande`                                                                                  |
+| `?etape=confirmation`, `?etape=inconnue`     | La dernière étape permise (3, ou 4 si les coordonnées sont validées) : la confirmation ne s'atteint que par une commande réussie |
+| Coordonnée modifiée après « Continuer »      | Il faut revalider avant la livraison                                                                                             |
+| Rechargement en cours de tunnel              | Saisie perdue (non persistée, voulu), coordonnées reprises de `/auth/me`                                                         |
+| `/auth/me` en échec                          | Pré-remplissage avec le nom et l'e-mail du store, le reste à saisir                                                              |
+| Paiement en échec (5xx, réseau)              | Message annoncé, panier, coordonnées et choix de paiement gardés                                                                 |
+| Précédent après la confirmation              | `/commande?etape=livraison` avec un panier vide : rien n'est recommandé                                                          |
+
+### Tests
+
+- `tests/nuxt/checkoutStore.spec.ts` : pré-remplissage unique, copie du profil, validation et réouverture des coordonnées, paiement, remise à zéro, aucun cookie écrit.
+- `tests/nuxt/CheckoutSteps.spec.ts` : `nav` nommée et `ol` de 5 étapes, `aria-current` sur l'étape courante pour chacune des 5, « (terminée) » écrit, liens des étapes passées ; récapitulatif d'erreurs (singulier et pluriel, liens, focus).
+- `e2e/commande.spec.ts` : parcours complet avec le titre et le focus de chaque étape, indicateur d'étapes, retour et précédent qui gardent la saisie, récapitulatif d'erreurs et ses liens, paiement non choisi, étape sautée par l'URL, clavier seul jusqu'à la confirmation, erreur de l'API, axe-core à chaque étape (erreurs affichées comprises).
+- `e2e/tunnel-clavier.spec.ts` : le parcours clavier de #58 continue jusqu'au paiement (suite à la review de #69).
+
+### Limite
+
+Les étapes 3 et 4 demandent JavaScript (l'envoi passe par `$authFetch`, comme en #65). Sans JavaScript, le panier, la connexion et la confirmation fonctionnent ; une route serveur Nitro permettrait de payer, écartée pour une simulation.
+
+## 10. Suites de la review de #97 (Radouan)
+
+**Bloquant : la saisie d'un compte restait affichée au compte suivant.** Reproduit par Radouan : emilys tape une adresse sur `/commande`, se déconnecte, michaelw se connecte dans le même onglet et voit « Emily Johnson » et l'adresse d'Emily. Cause : le store `checkout` n'était vidé qu'après le paiement, et `initialized` empêchait de recharger le profil.
+
+Correction : le store surveille l'identifiant du compte connecté (`useUserStore().user?.id`) et se vide dès qu'il change. Un seul endroit couvre tous les chemins : « Se déconnecter », session expirée (`onSessionExpired` du plugin API), connexion à un autre compte. Rejeté : appeler `reset()` dans `logout()`. Il faudrait penser à le faire aussi à l'expiration de session et à chaque nouveau chemin de connexion, et un oubli referait apparaître le bug. La clé du profil mis en cache (`useAsyncData`) inclut aussi l'identifiant du compte. Un même compte dont le profil est rechargé garde sa saisie.
+
+**Non bloquant : `aria-invalid` sur chaque bouton radio.** L'erreur « Choisissez un mode de paiement » marquait le `<fieldset>`. Elle marque maintenant chaque bouton radio, comme les autres champs. Le groupe garde sa description (`aria-describedby`), lue en y entrant.
+
+**Tests** (les deux échouent sur l'ancien code) : `tests/nuxt/checkoutStore.spec.ts` (déconnexion, autre compte, même compte rechargé) et deux parcours de `e2e/commande.spec.ts`, l'un sur le changement de compte, par liens et sans rechargement, sinon la mémoire de l'onglet repartirait de zéro, l'autre sur `aria-invalid`.
