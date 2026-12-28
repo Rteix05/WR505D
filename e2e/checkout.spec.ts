@@ -94,19 +94,35 @@ test('invité → connexion → fusion du panier → commande confirmée, panier
   await expect(main(page)).toContainText(`${C} × 1`)
   await expect(cartLink(page)).toHaveAccessibleName('Panier, 5 articles')
 
-  // Coordonnées au clavier seul : nom et e-mail sont pré-remplis depuis le profil.
+  // Étape 3, au clavier seul. Les champs sont pré-remplis depuis /auth/me : tout sélectionner
+  // avant de taper, sinon la saisie s'ajoute au texte existant.
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
   await expect(page.getByLabel('Nom et prénom')).toHaveValue('Emily Johnson')
-  await tabTo(page, page.getByLabel('Adresse', { exact: true }))
-  await page.keyboard.type('12 rue de la Cité')
-  await tabTo(page, page.getByLabel('Code postal'))
-  await page.keyboard.type('10000')
-  await tabTo(page, page.getByLabel('Ville'))
-  await page.keyboard.type('Troyes')
+  for (const [label, value] of [
+    ['Adresse', '12 rue de la Cité'],
+    ['Code postal', '10000'],
+    ['Ville', 'Troyes'],
+    ['Téléphone', '06 12 34 56 78'],
+  ] as const) {
+    await tabTo(page, page.getByLabel(label, { exact: true }))
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.type(value)
+  }
+  await tabTo(page, page.getByRole('button', { name: 'Continuer vers la livraison' }))
+  await page.keyboard.press('Enter')
+
+  // Étape 4 : le focus est sur le nouveau titre, puis mode de paiement et validation.
+  await expect(page).toHaveURL(/\/commande\?etape=livraison$/)
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await tabTo(page, page.getByRole('radio').first())
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('radio').first()).toBeChecked()
   await tabTo(page, page.getByRole('button', { name: /^Payer .* \(paiement simulé\)$/ }))
   await page.keyboard.press('Enter')
 
   await expect(page).toHaveURL(/\/commande\/confirmation\?numero=\d+$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Merci pour votre commande')
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
   await expect(main(page)).toContainText(/Commande n° \d+ simulée/)
   await expect(cartLink(page)).toHaveAccessibleName('Panier, 0 article')
 })
@@ -120,7 +136,7 @@ test('identifiants invalides : message annoncé, on reste sur la connexion, pani
   await waitForHydration(page)
   await login(page, 'mauvais-mot-de-passe')
 
-  await expect(main(page).getByRole('alert')).not.toBeEmpty()
+  await expect(main(page).getByRole('alert')).toHaveText('Identifiant ou mot de passe incorrect.')
   await expectLoginRedirect(page)
   await expect(cartLink(page)).toHaveAccessibleName('Panier, 1 article')
 })
