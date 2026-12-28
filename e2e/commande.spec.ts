@@ -138,6 +138,22 @@ test.describe('Tunnel de commande (#65, #81)', () => {
     await expect(nav.getByRole('link', { name: 'Panier' })).toHaveAttribute('href', '/panier')
   })
 
+  // Suite à l'audit Lighthouse de #85 : fixée en bas de l'écran, la barre recouvrait les champs.
+  test('barre du comparateur masquée dans le tunnel, visible ailleurs', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await context.addCookies([{ name: 'compare', value: '1,2', url: baseURL ?? '' }])
+    const bar = page.getByRole('complementary', { name: 'Comparateur de produits' })
+    await page.goto('/panier')
+    await expect(bar).toBeVisible()
+    await page.getByRole('link', { name: 'Valider ma commande' }).click()
+    await login(page)
+    await expect(page).toHaveURL(/\/commande$/)
+    await expect(bar).toHaveCount(0)
+  })
+
   test('« Retour » et le bouton précédent gardent la saisie', async ({ page }) => {
     await openCheckout(page)
     await fillContact(page)
