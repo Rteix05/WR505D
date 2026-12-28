@@ -19,6 +19,12 @@ export interface CheckoutErrorItem {
   message: string
 }
 
+/** Une ligne affichée du récapitulatif : `targetId` est l'id de l'élément qui reçoit le focus. */
+export interface ErrorSummaryItem {
+  targetId: string
+  message: string
+}
+
 /** Choix de l'étape 4, déduit du schéma Zod. */
 export type PaymentChoice = z.infer<typeof paymentSchema>
 
