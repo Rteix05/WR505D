@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
+  FURNITURE_SHIPPING_NOTE,
   discountReason,
   freeShippingRemainingCents,
   lineBeautyDiscountCents,
+  shippingNote,
 } from '../../utils/cartDetails'
 import { toCartLines } from '../../utils/cart'
 import { computeCart } from '../../utils/promotions'
+import { formatCents } from '../../utils/price'
 import type { CartItem } from '../../types/cart'
 
 function item(overrides: Partial<CartItem> = {}): CartItem {
@@ -93,5 +96,49 @@ describe('freeShippingRemainingCents', () => {
 
   it('null pour un panier vide', () => {
     expect(freeShippingRemainingCents([], summaryOf([]))).toBeNull()
+  })
+})
+
+describe('shippingNote', () => {
+  // Non-régression #90 : avec un meuble, « 4,90 € » s'affichait sans aucune explication.
+  it('#90 : lit Annibale Colombo (1 899,99 €) → livraison payante expliquée', () => {
+    const items = [item({ productId: 11, category: 'furniture', unitPriceCents: 189999 })]
+    const summary = summaryOf(items)
+    expect(summary.shippingCents).toBe(490)
+    expect(shippingNote(items, summary)).toBe(
+      'Livraison payante : votre panier contient un meuble (mobilier exclu de la livraison offerte).',
+    )
+  })
+
+  it('meuble parmi d’autres articles : même explication', () => {
+    const items = [
+      item({ category: 'groceries', unitPriceCents: 9000 }),
+      item({ productId: 13, category: 'furniture', unitPriceCents: 29999 }),
+    ]
+    expect(shippingNote(items, summaryOf(items))).toBe(FURNITURE_SHIPPING_NOTE)
+  })
+
+  it('page de commande (sans incitation) : l’explication du meuble reste', () => {
+    const items = [item({ category: 'furniture', unitPriceCents: 1000 })]
+    expect(shippingNote(items, summaryOf(items), { freeShippingHint: false })).toBe(
+      FURNITURE_SHIPPING_NOTE,
+    )
+  })
+
+  it('sans meuble, sous 80 € : « Plus que X € » sur le panier, rien sur la commande', () => {
+    const items = [item({ category: 'groceries', unitPriceCents: 6000 })]
+    expect(shippingNote(items, summaryOf(items))).toBe(
+      `Plus que ${formatCents(2000)} pour la livraison offerte.`,
+    )
+    expect(shippingNote(items, summaryOf(items), { freeShippingHint: false })).toBeNull()
+  })
+
+  it('livraison offerte : rien à expliquer', () => {
+    const items = [item({ category: 'groceries', unitPriceCents: 8000 })]
+    expect(shippingNote(items, summaryOf(items))).toBeNull()
+  })
+
+  it('panier vide : rien', () => {
+    expect(shippingNote([], summaryOf([]))).toBeNull()
   })
 })

@@ -128,6 +128,10 @@ Page, recherche, catégorie, tri et prix sont dans les query params, lus et écr
 
 Logique pure dans `utils/recentlyViewed.ts` : `pushRecentlyViewed` (produit visité en tête, sans doublon, 10 maximum) et `parseRecentlyViewedCookie` (cookie `recently_viewed` validé, ne lève jamais d'erreur). Affichage sur l'accueil et en bas de la fiche (sans le produit courant), bouton « Effacer l'historique », cookie `recently_viewed` (identifiants uniquement, 30 jours, lu dès le rendu serveur, un cookie corrompu est réinitialisé), produits chargés avec `getProductsByIds` et `select`. Choix, stratégie de chargement chiffrée et cas limites dans [docs/vus-recemment.md](docs/vus-recemment.md).
 
+### Avis clients
+
+Logique pure dans `utils/reviews.ts` : `computeRatingDistribution` (pourcentages qui totalisent toujours 100 %, méthode du plus grand reste), `sortReviews` (plus récents d'abord par défaut, à note égale le plus récent d'abord, tableau d'origine non modifié), `filterReviews` (plusieurs notes, liste vide = tous), moyenne à une décimale sans division par zéro, tri et filtre dans l'URL (`?avis_tri=note_desc&avis_notes=4,5`, valeurs invalides ignorées). Jeu de 60 avis dans `tests/fixtures/reviews.json`. Histogramme `<ProductReviewHistogram>` en SVG fait main (sans librairie) : une barre par note, vrais boutons `aria-pressed` qui filtrent la liste, nombre et pourcentage écrits en texte. Sur la fiche produit, section « Avis clients » : moyenne à une décimale, tri et filtre dans l'URL sans appel réseau ni défilement, dates en français, fonctionne sans JavaScript, et **aucune adresse e-mail d'auteur dans le HTML** (retirée dès la réception de l'API). Choix, exemple chiffré et cas limites dans [docs/avis.md](docs/avis.md).
+
 ### Comparateur : sélection
 
 Bouton « Comparer » (bascule `aria-pressed`) sur chaque carte et sur la fiche produit, 3 produits maximum, barre « Comparer (2/3) » visible pendant la navigation, sélection dans le cookie `compare` (identifiants uniquement, lu dès le rendu serveur, validé à la lecture). Choix détaillés dans [docs/comparateur-selection.md](docs/comparateur-selection.md).
@@ -142,7 +146,23 @@ Store Pinia `cart` persisté dans un cookie (présent dès le rendu serveur, moi
 
 ### Commande et paiement simulé
 
-`/panier` → « Valider ma commande » → `/commande` (connexion demandée : DummyJSON exige un `userId`) : coordonnées pré-remplies avec le profil, validation annoncée champ par champ, paiement simulé **sans aucun champ de carte bancaire**, commande enregistrée par `POST /carts/add`, puis `/commande/confirmation?numero=…` et panier vidé. Le montant payé est celui de notre moteur de promotions, pas celui de DummyJSON. Choix et cas limites dans [docs/commande.md](docs/commande.md).
+Tunnel en 5 étapes (#81), chacune avec son titre (« Étape 3 sur 5 – Coordonnées – ChampaShop »), un indicateur `<nav>` / `<ol>` avec `aria-current="step"` et le focus sur le `<h1>` à chaque changement d'étape :
+
+1. **Panier** (`/panier`) : récapitulatif du moteur de promotions, quantités ;
+2. **Connexion** (`/connexion?redirect=/commande`), si invité : DummyJSON exige un `userId` ;
+3. **Coordonnées** (`/commande`) : pré-remplies depuis `/auth/me`, validées avec **Zod** (#80), récapitulatif d'erreurs focalisé dont chaque erreur est un lien vers son champ ;
+4. **Livraison et paiement** (`/commande?etape=livraison`) : livraison standard au tarif du moteur, paiement fictif « Carte » ou « Virement » **sans aucun numéro** ;
+5. **Confirmation** (`/commande/confirmation?numero=…`) : commande envoyée par `POST /carts/add`, panier vidé.
+
+« Retour » et le bouton précédent gardent la saisie (store Pinia **non persisté** : adresse et téléphone ne sont jamais écrits dans un cookie). Le montant payé est celui de notre moteur de promotions, pas celui de DummyJSON. Choix et cas limites dans [docs/commande.md](docs/commande.md).
+
+### Fusion du panier
+
+`mergeCarts` (`utils/cartMerge.ts`) fusionne le panier invité et celui du compte : plus grande des deux quantités (jamais leur somme), plafonnée au stock, produit en rupture retiré, ordre stable (invité d'abord), 30 lignes au plus. `mergeMessage` écrit l'annonce (« 2 articles de votre compte ont été ajoutés à votre panier »), ou rien si rien n'a changé. Exemple chiffré et alternatives rejetées dans [docs/fusion-panier.md](docs/fusion-panier.md).
+
+À la connexion, le panier du compte (`GET /carts/user/{id}`) est fusionné puis annoncé (`aria-live`) après la redirection. En cas d'erreur, le panier invité est gardé tel quel.
+
+Parcours de bout en bout (invité, connexion, fusion, commande) : [docs/tests-checkout.md](docs/tests-checkout.md). Le fichier est `e2e/checkout.spec.ts` (le sujet écrit `tests/e2e/`).
 
 ### Filtre prix min / max
 
@@ -209,6 +229,16 @@ Ordre conseillé : #1 (types) en premier car tout le reste en dépend, puis #7 (
 | Marwan  | #46 sélection du comparateur (cookie, bouton, barre), #49 logique pure des vus récemment, #50 produits vus récemment  |
 
 Ordre conseillé : #44, #45 et #49 d'abord (les briques dont tout dépend), puis #46, #47, #48 et #50. Le hotfix imposé (issue `bug-prod` ouverte par l'enseignant) est assigné à un membre et relu par un autre dès son apparition, et passe avant tout le reste (24 h ouvrées).
+
+### Semaine 3 : avis produits, tunnel de commande, fusion du panier, tests (milestone « Semaine 3 »)
+
+| Membre  | Rôle                                         | Issues (semaine 3)                                                                                                                                    |
+| ------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rafael  | Tunnel de commande, accessibilité, release   | #76 organisation de la semaine, #80 logique du tunnel (Zod), #81 tunnel en 5 étapes, #85 rapports Lighthouse et compte rendu NVDA, #86 release v1.0.0 |
+| Radouan | Fusion du panier et parcours de bout en bout | #82 logique pure de la fusion (`mergeCarts`), #83 fusion à la connexion, #84 parcours Playwright invité → connexion → fusion → commande               |
+| Marwan  | Avis produits                                | #77 logique pure des avis et jeu de test, #78 histogramme SVG des notes, #79 section « Avis clients » de la fiche produit                             |
+
+Ordre conseillé : #77, #80 et #82 d'abord (fonctions pures, sans dépendance), puis #78 et #81, puis #79 et #83. #84 et #85 viennent quand le tunnel et la fusion sont mergés, #86 en dernier.
 
 ## Usage de l'IA
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Product } from '~/types/dummyjson'
+import type { CompareTableProduct } from '~/types/compareTable'
 
 // Une instance de page par URL : passer d'une comparaison à une autre refait le chargement
 // et la normalisation (comme la fiche produit).
@@ -15,13 +15,15 @@ const requestedIds = computed((): number[] => parseCompareIds(route.query.ids))
 
 // Appels en parallèle, un par produit (`getProductsByIds`, #45) : l'échec de l'un
 // n'empêche pas l'affichage des autres. Le `signal` coupe les requêtes si l'URL change.
+// Seulement les champs du tableau : pas les avis, ni donc les e-mails de leurs auteurs (issue 100).
 const { data, status, refresh } = await useAsyncData(
   'compare',
-  (_nuxtApp, { signal }) => api.getProductsByIds(requestedIds.value, { signal }),
+  (_nuxtApp, { signal }) =>
+    api.getProductsByIds(requestedIds.value, { select: COMPARE_TABLE_FIELDS, signal }),
   { watch: [requestedIds] },
 )
 
-const products = computed((): Product[] => data.value?.products ?? [])
+const products = computed((): CompareTableProduct[] => data.value?.products ?? [])
 const failedIds = computed((): number[] => data.value?.failedIds ?? [])
 const loading = computed((): boolean => status.value === 'pending')
 

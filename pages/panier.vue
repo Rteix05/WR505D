@@ -1,22 +1,24 @@
 <script setup lang="ts">
+const cart = useCartStore()
+
+// Panier rempli = étape 1 du tunnel de commande (#81) : titre « Étape 1 sur 5 – Panier ».
+useHead({ titleTemplate: (): string => (cart.isEmpty ? '%s · ChampaShop' : '%s – ChampaShop') })
 useSeoMeta({
-  title: 'Panier',
+  title: (): string => (cart.isEmpty ? 'Panier' : stepTitle('panier')),
   description: 'Votre panier ChampaShop : articles, code promo, remises et total.',
   robots: 'noindex, nofollow',
 })
 
-const cart = useCartStore()
 const { productFor, syncMessages } = await useCartProducts()
 
 const statusMessage = ref('')
-const titleRef = ref<HTMLHeadingElement | null>(null)
+// Focus sur le titre en arrivant d'une autre étape (« Retour au panier ») ou d'une autre page.
+const { heading: titleRef } = useStepHeading()
 
 const promoAccepted = computed((): boolean =>
   cart.summary.discounts.some((discount) => discount.id === 'TROYES10'),
 )
-const shippingRemaining = computed((): number | null =>
-  freeShippingRemainingCents(cart.items, cart.summary),
-)
+const shippingExplanation = computed((): string | null => shippingNote(cart.items, cart.summary))
 
 function titleOf(productId: number): string {
   return productFor(productId)?.title ?? `Produit n° ${productId}`
@@ -38,6 +40,7 @@ function onRemove(productId: number): void {
 
 <template>
   <section class="cart" aria-labelledby="cart-title">
+    <CheckoutSteps v-if="!cart.isEmpty" current="panier" />
     <h1 id="cart-title" ref="titleRef" tabindex="-1">Mon panier</h1>
 
     <p role="status" class="cart__status">{{ statusMessage }}</p>
@@ -73,10 +76,7 @@ function onRemove(productId: number): void {
           @apply="cart.setPromoCode"
           @clear="cart.setPromoCode('')"
         />
-        <CartSummaryPanel
-          :summary="cart.summary"
-          :free-shipping-remaining-cents="shippingRemaining"
-        />
+        <CartSummaryPanel :summary="cart.summary" :shipping-note="shippingExplanation" />
         <!-- Un lien et pas un bouton : il mène à une page, et fonctionne sans JavaScript (#65). -->
         <NuxtLink to="/commande" class="btn cart__checkout">Valider ma commande</NuxtLink>
       </div>

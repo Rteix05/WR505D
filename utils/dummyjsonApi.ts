@@ -50,10 +50,20 @@ export interface GetProductsByIds {
   ): Promise<CompareLoadResult<Pick<Product, K | 'id'>>>
 }
 
+/**
+ * Les listes (accueil, catalogue) ne reçoivent que les champs d'une carte : un produit complet
+ * contient ses avis, donc l'adresse e-mail de chaque auteur, qui partirait sinon dans le HTML (#100).
+ */
 export interface DummyJsonApi {
-  getProducts: (params?: ProductListParams) => Promise<ProductsResponse>
-  searchProducts: (q: string, params?: ProductListParams) => Promise<ProductsResponse>
-  getProductsByCategory: (slug: string, params?: ProductListParams) => Promise<ProductsResponse>
+  getProducts: (params?: ProductListParams) => Promise<ProductsResponse<ProductSummary>>
+  searchProducts: (
+    q: string,
+    params?: ProductListParams,
+  ) => Promise<ProductsResponse<ProductSummary>>
+  getProductsByCategory: (
+    slug: string,
+    params?: ProductListParams,
+  ) => Promise<ProductsResponse<ProductSummary>>
   getProduct: (id: number, options?: { signal?: AbortSignal }) => Promise<Product>
   getCategories: () => Promise<Category[]>
   getAllProductSummaries: (
@@ -103,20 +113,28 @@ export function createDummyJsonApi(request: ApiRequest): DummyJsonApi {
     return sortCompareResults(unique, results, httpStatusOf)
   }
 
+  /** Pagination, tri et champs d'une carte, pour toutes les routes de liste. */
+  function summaryQuery(params: ProductListParams): Record<string, string | number> {
+    return { ...listQuery(params), select: PRODUCT_SUMMARY_FIELDS.join(',') }
+  }
+
   return {
     getProducts: (params = {}) =>
-      request<ProductsResponse>('/products', { query: listQuery(params), signal: params.signal }),
+      request<ProductsResponse<ProductSummary>>('/products', {
+        query: summaryQuery(params),
+        signal: params.signal,
+      }),
 
     searchProducts: (q, params = {}) =>
-      request<ProductsResponse>('/products/search', {
-        query: { q, ...listQuery(params) },
+      request<ProductsResponse<ProductSummary>>('/products/search', {
+        query: { q, ...summaryQuery(params) },
         signal: params.signal,
       }),
 
     // Le slug vient de l'URL de la page : encodé pour ne jamais sortir du chemin prévu.
     getProductsByCategory: (slug, params = {}) =>
-      request<ProductsResponse>(`/products/category/${encodeURIComponent(slug)}`, {
-        query: listQuery(params),
+      request<ProductsResponse<ProductSummary>>(`/products/category/${encodeURIComponent(slug)}`, {
+        query: summaryQuery(params),
         signal: params.signal,
       }),
 

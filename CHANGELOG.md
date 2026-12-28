@@ -2,6 +2,49 @@
 
 Toutes les évolutions notables de ChampaShop. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions selon [SemVer](https://semver.org/lang/fr/).
 
+## [0.2.0] - 2026-12-09
+
+Comparateur de produits, produits vus récemment, page de commande avec paiement simulé, nouveau design et audit d'accessibilité du tunnel d'achat.
+
+### Ajouté
+
+**F6. Comparateur `/comparer`**
+
+- Logique pure : `parseCompareIds` et `toggleCompare`, 3 produits au plus, identifiants invalides et doublons ignorés (#44, PR #54).
+- Client API : plusieurs produits par identifiants en un appel, `getProductsByIds`, partagé par le comparateur et les vus récemment (#45, PR #63).
+- Page `/comparer` : l'URL est la source de vérité (`?ids=`), rendue côté serveur, partageable et fonctionnelle sans JavaScript (#47, PR #57).
+- Sélection : bouton bascule sur les cartes et la fiche, barre « Comparer (n/3) », cookie `compare` (identifiants uniquement), changements annoncés aux lecteurs d'écran (#46, PR #62).
+- Tableau comparatif accessible et lisible sur mobile, meilleure valeur signalée par ligne (#48, PR #64).
+
+**F7. Produits vus récemment**
+
+- Logique pure : `pushRecentlyViewed` et `parseRecentlyViewedCookie`, 10 produits au plus, le plus récent en tête, cookie validé à la lecture (#49, PR #59).
+- Cookie `recently_viewed` (identifiants uniquement), bloc sur l'accueil et sur la fiche produit, produits disparus retirés (#50, PR #66).
+
+**Tunnel d'achat**
+
+- Page `/commande` : coordonnées et paiement simulé (aucune donnée bancaire demandée), commande envoyée à DummyJSON (`POST /carts/add`), confirmation sur `/commande/confirmation?numero=`, panier vidé après la commande (#65, PR #70).
+- Parcours clavier complet du tunnel d'achat testé en E2E, audit Lighthouse des pages principales (rapports dans `docs/lighthouse/`) (#58, PR #69).
+
+**Design**
+
+- Socle visuel commun (`assets/css/main.css`) avec contrastes vérifiés, nouvelle page d'accueil avec produits, catalogue, fiche, panier, connexion et compte harmonisés (#68, PR #71).
+- Design de la page `/comparer` et du tableau comparatif sur ce socle (#72, PR #73).
+
+**Organisation**
+
+- Répartition de la semaine 2 et dépendances entre issues dans le README et `CLAUDE.md` (#52, PR #53).
+- Merges et résolution des conflits confiés à un seul membre (#55, PR #56).
+
+### Corrigé
+
+- Suites des reviews des vus récemment : taille du cookie mesurée une fois encodé, documentation de `pushRecentlyViewed` (PR #60).
+- Suites des reviews de #62 et #60 : la barre du comparateur utilise `getProductsByIds` au lieu d'un `$fetch` direct (PR #67).
+
+### Notes
+
+- Pas de hotfix v0.1.1 : aucune issue `bug-prod` n'a été ouverte pendant la semaine 2.
+
 ## [0.1.0] - 2026-10-01
 
 Première version : catalogue, fiche produit, panier avec moteur de promotions et authentification DummyJSON.
@@ -52,4 +95,5 @@ Première version : catalogue, fiche produit, panier avec moteur de promotions e
 
 - Suites des reviews : message du plafond de remise, `safeRedirect` (toutes les formes de `/connexion`), type de `role` (#25, PR #26).
 
+[0.2.0]: https://github.com/Rteix05/WR505D/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Rteix05/WR505D/releases/tag/v0.1.0
