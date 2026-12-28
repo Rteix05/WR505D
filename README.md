@@ -142,7 +142,15 @@ Store Pinia `cart` persisté dans un cookie (présent dès le rendu serveur, moi
 
 ### Commande et paiement simulé
 
-`/panier` → « Valider ma commande » → `/commande` (connexion demandée : DummyJSON exige un `userId`) : coordonnées pré-remplies avec le profil, validation annoncée champ par champ, paiement simulé **sans aucun champ de carte bancaire**, commande enregistrée par `POST /carts/add`, puis `/commande/confirmation?numero=…` et panier vidé. Le montant payé est celui de notre moteur de promotions, pas celui de DummyJSON. Choix et cas limites dans [docs/commande.md](docs/commande.md).
+Tunnel en 5 étapes (#81), chacune avec son titre (« Étape 3 sur 5 – Coordonnées – ChampaShop »), un indicateur `<nav>` / `<ol>` avec `aria-current="step"` et le focus sur le `<h1>` à chaque changement d'étape :
+
+1. **Panier** (`/panier`) : récapitulatif du moteur de promotions, quantités ;
+2. **Connexion** (`/connexion?redirect=/commande`), si invité : DummyJSON exige un `userId` ;
+3. **Coordonnées** (`/commande`) : pré-remplies depuis `/auth/me`, validées avec **Zod** (#80), récapitulatif d'erreurs focalisé dont chaque erreur est un lien vers son champ ;
+4. **Livraison et paiement** (`/commande?etape=livraison`) : livraison standard au tarif du moteur, paiement fictif « Carte » ou « Virement » **sans aucun numéro** ;
+5. **Confirmation** (`/commande/confirmation?numero=…`) : commande envoyée par `POST /carts/add`, panier vidé.
+
+« Retour » et le bouton précédent gardent la saisie (store Pinia **non persisté** : adresse et téléphone ne sont jamais écrits dans un cookie). Le montant payé est celui de notre moteur de promotions, pas celui de DummyJSON. Choix et cas limites dans [docs/commande.md](docs/commande.md).
 
 ### Filtre prix min / max
 
