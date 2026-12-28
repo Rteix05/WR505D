@@ -1,8 +1,8 @@
 # Avis clients : choix techniques
 
-Issue #77 (logique pure et jeu de données). L'histogramme (#78) et la section de la fiche produit (#79) s'appuient dessus.
+Issue #77 (logique pure et jeu de données, sections 1 à 8), puis #78 (histogramme, section 9). La section de la fiche produit (#79) s'appuie sur les deux.
 
-Fichiers : `utils/reviews.ts`, `types/reviews.ts`, `tests/unit/reviews.spec.ts`, `tests/fixtures/reviews.json`.
+Fichiers : `utils/reviews.ts`, `types/reviews.ts`, `tests/unit/reviews.spec.ts`, `tests/fixtures/reviews.json`, `components/product/ReviewHistogram.vue`, `tests/nuxt/ReviewHistogram.spec.ts`.
 
 ## 1. Les fonctions
 
@@ -130,3 +130,46 @@ Résultats attendus sur ce jeu : répartition 35 / 28 / 15 / 12 / 10 %, moyenne 
 - tri : les 4 options, départage à note égale, dates à 1 ms, égalité complète (ordre gardé), date illisible, tableau d'origine non modifié ;
 - filtre : une note, plusieurs notes, liste vide, aucun résultat, ordre gardé ;
 - URL : exemple du sujet, valeurs invalides une par une, paramètre répété, types inattendus, aller-retour `parse(to(x)) = x`, autres paramètres gardés.
+
+## 9. Histogramme : `<ProductReviewHistogram>` (#78)
+
+`components/product/ReviewHistogram.vue`, nommé `<ProductReviewHistogram>` par Nuxt (préfixe du dossier, comme `<ProductRecentlyViewed>`).
+
+```vue
+<ProductReviewHistogram
+  :distribution="computeRatingDistribution(reviews)"
+  :selected="filters.ratings"
+  @toggle="(rating) => apply({ ...filters, ratings: toggleRating(filters.ratings, rating) })"
+/>
+```
+
+**Composant à props, sans état.** Il reçoit la répartition déjà calculée et les notes cochées, et il émet `toggle` avec la note. C'est la page (#79) qui décide : elle applique `toggleRating` et écrit l'URL. Une seule source de vérité, l'URL ; le composant se teste sans routeur ni API.
+
+### SVG fait main
+
+- **Aucune librairie de graphique** : 5 barres horizontales, c'est deux `<rect>` par barre (le fond et la partie remplie). Une librairie ajouterait des dizaines de Ko de JavaScript pour ça.
+- **`viewBox="0 0 100 10"`** : la largeur de la barre en unités SVG est directement le pourcentage (35 % → `width="35"`), sans calcul. Pas d'attribut `width` ou `height` en pixels : la largeur vient du CSS (`width: 100%`), la hauteur de `0.875rem`. `preserveAspectRatio="none"` étire le dessin sur toute la largeur disponible ; `vector-effect: non-scaling-stroke` garde un contour fin malgré l'étirement.
+- **Un SVG par barre plutôt qu'un seul pour les 5** : chaque barre est dans son bouton, la grille CSS aligne libellé, barre et valeur, et passe la barre sous le texte sous 30rem (480 px). Avec un seul SVG, il faudrait des `<foreignObject>` ou des boutons superposés en position absolue, fragiles au zoom.
+- Les pourcentages viennent de `computeRatingDistribution` : ils totalisent 100, les barres et les textes concordent (section 2).
+
+### Accessibilité
+
+- **De vrais `<button type="button">`** avec `aria-pressed` : clavier (Tab, Entrée, Espace), focus et annonce « bouton bascule, enfoncé » fournis par le navigateur. Rejeté : un `@click` sur un `<rect>`, inaccessible au clavier et aux lecteurs d'écran.
+- **Équivalent textuel : la liste elle-même.** Le nombre et le pourcentage sont écrits dans chaque bouton ; le SVG est décoratif (`aria-hidden="true"`, `focusable="false"`). Un lecteur d'écran entend « 5 étoiles : 21 avis (35 %), bouton bascule, non enfoncé ». Rejeté : `role="img"` avec `<desc>`, qui doublerait l'information et ne serait pas cliquable.
+- **Séparateur masqué** : le test de composant a montré que le nom accessible était « 5 étoiles21 avis » (deux `<span>` collés). Un `:` masqué visuellement (`visually-hidden`) le corrige.
+- **Groupe nommé** : `role="group"` relié au titre visible « Répartition des notes » par `aria-labelledby`, avec un identifiant `useId()` (pas de doublon d'`id` si deux histogrammes sont sur la même page).
+- **Coché sans dépendre de la couleur** : coche ✓, texte en gras et bordure, en plus du fond vert.
+- **Focus visible** : contour bleu de 3 px (`--color-focus`), comme le reste du site. Hauteur minimale de 44 px (`--touch-target`).
+- **Barre à 0 avis : bouton gardé actif.** Le désactiver le retirerait de la tabulation, et une note cochée par l'URL (`?avis_notes=1`) ne pourrait plus être décochée. La page affiche « Aucun avis » (#79).
+
+### Thème clair et sombre
+
+Le site n'a pas de thème sombre (`docs/design.md` : non demandé par #68). L'histogramme n'utilise que des variables du socle (`--color-primary`, `--color-surface-muted`, `--color-text`…), jamais une couleur en dur (vérifié par `designTokens.spec.ts`) : un thème sombre qui redéfinit ces variables s'applique sans toucher au composant. Vérifié sur une page de test avec une palette sombre (fond `#0f1a14`, barres `#4ade80`) : lisible, et zéro violation axe-core (contrastes WCAG AA) en clair comme en sombre, à 1024 et 375 px.
+
+En contraste élevé Windows (`forced-colors: active`), les couleurs du système (`Canvas`, `CanvasText`, `Highlight`) remplacent celles du socle : sans ça, le navigateur peut rendre le fond et la barre de la même couleur.
+
+### Tests
+
+`tests/nuxt/ReviewHistogram.spec.ts` (10 tests, environnement Nuxt, avec le jeu de 60 avis) : 5 boutons de 5 à 1 et nom accessible complet, largeur de chaque barre égale au pourcentage, SVG sans dimension en pixels et masqué, aucun `<rect>` hors d'un bouton, `aria-pressed` et coche selon `selected`, `toggle` émis avec la bonne note, mise à jour quand les props changent, groupe nommé par son titre, aucun avis (barres à 0, pas de `NaN`).
+
+Vérification à la main sur une page temporaire (non commitée) : clavier (Entrée et Espace), pas de débordement à 375 px, axe-core en clair et en sombre. Le parcours Playwright et le contrôle axe de la vraie fiche produit arrivent avec #79, quand l'histogramme y est branché.

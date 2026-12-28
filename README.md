@@ -130,7 +130,7 @@ Logique pure dans `utils/recentlyViewed.ts` : `pushRecentlyViewed` (produit visi
 
 ### Avis clients
 
-Logique pure dans `utils/reviews.ts` : `computeRatingDistribution` (pourcentages qui totalisent toujours 100 %, méthode du plus grand reste), `sortReviews` (plus récents d'abord par défaut, à note égale le plus récent d'abord, tableau d'origine non modifié), `filterReviews` (plusieurs notes, liste vide = tous), moyenne à une décimale sans division par zéro, tri et filtre dans l'URL (`?avis_tri=note_desc&avis_notes=4,5`, valeurs invalides ignorées). Jeu de 60 avis dans `tests/fixtures/reviews.json`. Choix, exemple chiffré et cas limites dans [docs/avis.md](docs/avis.md).
+Logique pure dans `utils/reviews.ts` : `computeRatingDistribution` (pourcentages qui totalisent toujours 100 %, méthode du plus grand reste), `sortReviews` (plus récents d'abord par défaut, à note égale le plus récent d'abord, tableau d'origine non modifié), `filterReviews` (plusieurs notes, liste vide = tous), moyenne à une décimale sans division par zéro, tri et filtre dans l'URL (`?avis_tri=note_desc&avis_notes=4,5`, valeurs invalides ignorées). Jeu de 60 avis dans `tests/fixtures/reviews.json`. Histogramme `<ProductReviewHistogram>` en SVG fait main (sans librairie) : une barre par note, vrais boutons `aria-pressed` qui filtrent la liste, nombre et pourcentage écrits en texte. Choix, exemple chiffré et cas limites dans [docs/avis.md](docs/avis.md).
 
 ### Comparateur : sélection
 
