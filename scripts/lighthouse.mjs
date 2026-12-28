@@ -125,6 +125,11 @@ async function main() {
   const browser = await puppeteer.launch({
     executablePath: chromium.executablePath(),
     headless: true,
+    // Suite à la review de #98 : sur les machines Ubuntu de GitHub Actions, Chromium refuse de
+    // démarrer avec son bac à sable (« No usable sandbox! »). Désactivé seulement en CI, où la
+    // machine est jetable et le navigateur n'ouvre que notre propre site ; Playwright fait de
+    // même par défaut (`chromiumSandbox: false`). En local, le bac à sable reste actif.
+    args: process.env.CI ? ['--no-sandbox'] : [],
   })
   const rows = []
   try {
