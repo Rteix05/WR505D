@@ -26,7 +26,7 @@ async function tabTo(page: Page, target: Locator, maxPresses = 60): Promise<void
   throw new Error(`Élément non atteint en ${maxPresses} tabulations. Focus actuel : ${reached}`)
 }
 
-test('tunnel d’achat complet au clavier seul : accueil → tri → fiche → panier → code promo', async ({
+test('tunnel d’achat complet au clavier seul : accueil → tri → fiche → panier → code promo → paiement', async ({
   page,
 }) => {
   // 1. Accueil : la première tabulation atteint le lien d'évitement.
@@ -98,4 +98,40 @@ test('tunnel d’achat complet au clavier seul : accueil → tri → fiche → p
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze()
   expect(results.violations.map((violation) => violation.id)).toEqual([])
+
+  // Suite à la review de #69 (Marwan) : le parcours continue jusqu'au paiement (#81).
+  // 11. « Valider ma commande » → connexion (étape 2), au clavier.
+  await tabTo(page, page.getByRole('link', { name: 'Valider ma commande' }))
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/connexion\?redirect=/)
+  await waitForHydration(page)
+  await tabTo(page, page.getByLabel("Nom d'utilisateur"))
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('emilys')
+  await tabTo(page, page.getByLabel('Mot de passe'))
+  await page.keyboard.type('emilyspass')
+  await page.keyboard.press('Enter')
+
+  // 12. Coordonnées (étape 3) pré-remplies depuis /auth/me : focus sur le titre, puis
+  // « Continuer » atteint par Tab.
+  await expect(page).toHaveURL(/\/commande$/)
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await waitForHydration(page)
+  await tabTo(page, page.getByRole('button', { name: 'Continuer vers la livraison' }))
+  await page.keyboard.press('Enter')
+
+  // 13. Livraison et paiement (étape 4) : radio au clavier (Espace), puis « Payer ».
+  await expect(page).toHaveURL(/\/commande\?etape=livraison$/)
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await tabTo(page, page.getByLabel('Carte'))
+  await page.keyboard.press('Space')
+  await tabTo(page, page.getByRole('button', { name: /^Payer/ }))
+  await page.keyboard.press('Enter')
+
+  // 14. Confirmation (étape 5), panier vidé.
+  await expect(page).toHaveURL(/\/commande\/confirmation\?numero=\d+$/)
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await expect(
+    page.getByRole('banner').getByRole('link', { name: /^Panier/ }),
+  ).toHaveAccessibleName('Panier, 0 article')
 })
