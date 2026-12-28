@@ -124,3 +124,13 @@ L'indicateur d'étapes (`components/checkout/CheckoutSteps.vue`) apparaît sur l
 ### Limite
 
 Les étapes 3 et 4 demandent JavaScript (l'envoi passe par `$authFetch`, comme en #65). Sans JavaScript, le panier, la connexion et la confirmation fonctionnent ; une route serveur Nitro permettrait de payer, écartée pour une simulation.
+
+## 10. Suites de la review de #97 (Radouan)
+
+**Bloquant : la saisie d'un compte restait affichée au compte suivant.** Reproduit par Radouan : emilys tape une adresse sur `/commande`, se déconnecte, michaelw se connecte dans le même onglet et voit « Emily Johnson » et l'adresse d'Emily. Cause : le store `checkout` n'était vidé qu'après le paiement, et `initialized` empêchait de recharger le profil.
+
+Correction : le store surveille l'identifiant du compte connecté (`useUserStore().user?.id`) et se vide dès qu'il change. Un seul endroit couvre tous les chemins : « Se déconnecter », session expirée (`onSessionExpired` du plugin API), connexion à un autre compte. Rejeté : appeler `reset()` dans `logout()`. Il faudrait penser à le faire aussi à l'expiration de session et à chaque nouveau chemin de connexion, et un oubli referait apparaître le bug. La clé du profil mis en cache (`useAsyncData`) inclut aussi l'identifiant du compte. Un même compte dont le profil est rechargé garde sa saisie.
+
+**Non bloquant : `aria-invalid` sur chaque bouton radio.** L'erreur « Choisissez un mode de paiement » marquait le `<fieldset>`. Elle marque maintenant chaque bouton radio, comme les autres champs. Le groupe garde sa description (`aria-describedby`), lue en y entrant.
+
+**Tests** (les deux échouent sur l'ancien code) : `tests/nuxt/checkoutStore.spec.ts` (déconnexion, autre compte, même compte rechargé) et deux parcours de `e2e/commande.spec.ts`, l'un sur le changement de compte, par liens et sans rechargement, sinon la mémoire de l'onglet repartirait de zéro, l'autre sur `aria-invalid`.
