@@ -47,6 +47,8 @@ async function openCheckout(page: Page): Promise<void> {
   await page.goto('/panier')
   await page.getByRole('link', { name: 'Valider ma commande' }).click()
   await expectLoginRedirect(page)
+  // Panier du compte simulé vide : la fusion à la connexion (#83) ne change pas les montants.
+  await page.route('**/carts/user/*', (route) => route.fulfill({ json: { carts: [] } }))
   await login(page)
   await expect(page).toHaveURL(/\/commande$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Commande' })).toBeVisible()

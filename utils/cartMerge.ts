@@ -68,6 +68,7 @@ export function mergeCarts(
     const fromGuest = guestLines.get(productId)
     const fromAccount = accountLines.get(productId)
     const base = fromGuest ?? fromAccount
+    // Jamais vrai (l'identifiant vient d'une des deux cartes) : sert au typage seulement.
     if (!base) continue
 
     const stock = resolveStock(
@@ -103,4 +104,21 @@ export function mergeMessage(guest: CartItem[], merged: CartItem[]): string | nu
   return added === 1
     ? '1 article de votre compte a été ajouté à votre panier'
     : `${added} articles de votre compte ont été ajoutés à votre panier`
+}
+
+/**
+ * Message annoncé quand le stock a retiré des exemplaires du panier invité (rupture ou quantité
+ * réduite) : sans lui, ils disparaîtraient sans explication. `null` si rien n'a été perdu.
+ */
+export function removedMessage(guest: CartItem[], merged: CartItem[]): string | null {
+  const kept = new Map(merged.map((line) => [line.productId, line.quantity]))
+  let removed = 0
+  for (const [productId, line] of groupByProduct(guest)) {
+    removed += Math.max(0, line.quantity - (kept.get(productId) ?? 0))
+  }
+  if (removed === 0) return null
+
+  return removed === 1
+    ? '1 article de votre panier a été retiré faute de stock'
+    : `${removed} articles de votre panier ont été retirés faute de stock`
 }

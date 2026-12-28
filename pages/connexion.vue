@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const route = useRoute()
 const auth = useAuthStore()
+const cart = useCartStore()
 
 useSeoMeta({
   title: 'Connexion',
@@ -42,7 +43,10 @@ async function onSubmit(): Promise<void> {
   pending.value = true
   try {
     await auth.login({ username: username.value.trim(), password: password.value })
+    const notice = auth.user ? await cart.mergeAccountCart(auth.user.id) : null
     await navigateTo(redirectTo.value)
+    // Après la redirection : le layout efface l'annonce à chaque changement de page.
+    cart.mergeNotice = notice ?? ''
   } catch (error) {
     formError.value = loginErrorMessage(error)
     password.value = ''

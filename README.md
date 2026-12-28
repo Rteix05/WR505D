@@ -148,6 +148,8 @@ Store Pinia `cart` persisté dans un cookie (présent dès le rendu serveur, moi
 
 `mergeCarts` (`utils/cartMerge.ts`) fusionne le panier invité et celui du compte : plus grande des deux quantités (jamais leur somme), plafonnée au stock, produit en rupture retiré, ordre stable (invité d'abord), 30 lignes au plus. `mergeMessage` écrit l'annonce (« 2 articles de votre compte ont été ajoutés à votre panier »), ou rien si rien n'a changé. Exemple chiffré et alternatives rejetées dans [docs/fusion-panier.md](docs/fusion-panier.md).
 
+À la connexion, le panier du compte (`GET /carts/user/{id}`) est fusionné puis annoncé (`aria-live`) après la redirection. En cas d'erreur, le panier invité est gardé tel quel.
+
 ### Filtre prix min / max
 
 DummyJSON n'a aucun paramètre de prix, et filtrer la page de 12 produits reçue donnerait des pages vides et un total faux. Stratégie retenue :
